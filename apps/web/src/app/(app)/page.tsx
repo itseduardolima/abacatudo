@@ -20,7 +20,7 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-[420px] flex-col gap-6 px-4 pb-28 pt-8 md:pb-10">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Logo height={32} />
         <MonthStepper
           label={formatMonthName(home.month)}

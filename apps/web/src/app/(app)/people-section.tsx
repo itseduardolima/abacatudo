@@ -1,11 +1,16 @@
 import type { PersonTotal } from '@gastos/shared'
+import { ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 import { MoneyText } from '@/components/finance/MoneyText'
 import { personAvatarClass, personInitial } from '@/lib/utils/person-avatar'
 
 export function PeopleSection({ people }: { people: PersonTotal[] }) {
   return (
     <section>
-      <h2 className="text-lg font-bold text-ink">Não é meu</h2>
+      <Link href="/charges" className="flex items-center gap-1 text-lg font-bold text-ink">
+        <h2>Não é meu</h2>
+        <ChevronRight size={18} strokeWidth={2} />
+      </Link>
       {people.length === 0 ? (
         <p className="mt-2 text-sm text-muted">Ninguém usou seu cartão neste mês.</p>
       ) : (

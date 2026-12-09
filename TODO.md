@@ -39,8 +39,8 @@ a ser digitado: total da fatura por cartão e mês + o que **não é meu**
       `insight`, `transaction`, movimentações e os schemas em `packages/shared`
 - [x] API validada ao vivo (2026-12-09): fluxos por HTTP com 2 usuários sintéticos e RLS conferida no
       banco com o papel `gastos` (sem usuário = 0 linhas, escrita com `userId` alheio recusada)
-- [ ] Web: Início (meu, sobra, ritmo, falta pagar, faturas, por pessoa)
-- [ ] Web: `/charges` (lista do mês, anotar com divisão, enviar contas)
+- [x] Web: Início (meu, sobra, ritmo, falta pagar, faturas, por pessoa)
+- [x] Web: `/charges` (lista do mês, anotar com divisão, enviar contas)
 - [ ] Web: Cartões sem fechamento/vencimento; Configurações sem categorias
 - [ ] Web: apagar transações, relatórios, movimentações, conectar banco
 - [ ] Limpeza: variáveis `PLUGGY_*`/`GROQ_*`/`AI_*` do `.env.example`,
