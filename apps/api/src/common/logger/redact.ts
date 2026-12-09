@@ -1,4 +1,4 @@
-// Nunca logar senha, token, segredo, cookie, itemId do Pluggy, código TOTP nem documento (08-seguranca § 10).
+// Nunca logar senha, token, segredo, cookie, código TOTP nem documento (08-seguranca § 10).
 // Mascarar no logger, sem confiar em "não vou logar isso".
 const SENSITIVE_KEY = /pass(word)?|senha|token|secret|authorization|cookie|item_?id|totp|otp|cpf|cnpj|hash/i
 const MAX_DEPTH = 6

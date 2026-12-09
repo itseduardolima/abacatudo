@@ -24,11 +24,6 @@ disponibilidade 24/7.
 - **Uptime externo** (UptimeRobot free ou similar) em `/api/health` (API) e `/healthz` (web),
   a cada 5 min, com alerta por e-mail.
 - **Disco**: `scripts/disk-space-check.sh` no cron (alerta > 80%).
-- **Job de sync**: alerta (e-mail) se nenhum sync bem-sucedido nas últimas 36
-  h por um Item que não está `EXPIRED`. Sync parado em silêncio é o defeito
-  mais provável deste sistema.
-- **Cota/custo externo**: acompanhar uso do Pluggy e gasto da API de IA
-  (`AI_MONTHLY_TOKEN_BUDGET` é a trava, o painel do fornecedor é a conferência).
 
 ## 3. Logs
 
@@ -36,8 +31,7 @@ disponibilidade 24/7.
   `requestId`, `message`); `requestId` no `AsyncLocalStorage` junto do
   `userId`.
 - **Redaction obrigatória** (`08-seguranca.md` § 10): nada de senha, token,
-  `itemId`, corpo de login, resposta do Pluggy ou texto de transação em nível
-  `info`. Erro de API externa loga só `status`, código e `requestId` deles.
+  código TOTP, corpo de login ou descrição de compra em nível `info`.
 - stdout/stderr do container (`docker compose logs -f api`). `info` em
   produção; nunca `query` do Prisma.
 
@@ -86,9 +80,7 @@ Backup nunca restaurado é esperança, não backup.
 --build`; seed do primeiro User (`docker compose exec api node
 dist/seed/prisma/seed.js` — a imagem final não tem `pnpm`, lê `SEED_USER_*`
   do `.env`); configurar cron de backup e de
-  disco; configurar uptime externo. 2FA e webhook do Pluggy ainda não
-  existem no código (o Meu Pluggy não tem webhook — sync é por
-  polling/manual), então não entram nesse checklist ainda.
+  disco; configurar uptime externo.
 - **Deploy contínuo**: job `deploy` no próprio `.github/workflows/ci.yml`, só em push na `main` e
   só depois de `ci`/`components`/`docker` passarem. Passos: SSH na VPS → `git reset --hard
 origin/main` → `deploy-check.sh` → `docker compose up -d --build web api` (nunca `caddy`: a VPS
@@ -114,19 +106,14 @@ origin/main` → `deploy-check.sh` → `docker compose up -d --build web api` (n
 
 ## 6. Incidentes — cenários e primeira ação
 
-| Cenário                                      | Primeira ação                                                                                                                                                                                                                                                                                                   |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Suspeita de sessão roubada / celular perdido | Revogar **todas** as `Session` do User (Configurações, ou `UPDATE` direto pelo superusuário), trocar senha, revisar log de reautenticação                                                                                                                                                                       |
-| Vazou `SESSION_SECRET`/`.env`                | Rotacionar `SESSION_SECRET` (invalida sessões), trocar demais segredos, revisar logs de acesso                                                                                                                                                                                                                  |
-| Vazou `PLUGGY_CLIENT_SECRET`                 | Gerar novo no painel do Pluggy, atualizar `.env`, `docker compose up -d`; revisar no Pluggy os Items/uso; reconectar se o fornecedor exigir                                                                                                                                                                     |
-| Vazou `ANTHROPIC_API_KEY`                    | Revogar/gerar nova no console, atualizar `.env`; checar uso anormal de custo                                                                                                                                                                                                                                    |
-| Vazou `DATA_ENCRYPTION_KEY` ou dump do banco | Tratar como vazamento total: rotacionar chave (abaixo), revogar Items no Pluggy e reconectar, trocar senhas, avisar os Users; avaliar dever de comunicar (LGPD)                                                                                                                                                 |
-| Webhook do Pluggy recebendo lixo             | Confirmar segredo; rotacionar `PLUGGY_WEBHOOK_SECRET` e o registro no Pluggy; rate limit já limita o dano                                                                                                                                                                                                       |
-| Sync parou / Item `LOGIN_ERROR`/`OUTDATED`   | Ver `lastErrorCode`; pedir reconexão pelo app; se for do Pluggy, checar a página de status deles                                                                                                                                                                                                                |
-| Disco cheio                                  | `docker image prune -f`, `docker system df`, conferir volume do Postgres; nunca apagar volume sem backup                                                                                                                                                                                                        |
-| VPS comprometida (invasão)                   | Isolar/desligar a VPS, restaurar em máquina nova a partir do backup (a VPS só tinha a chave **pública** e credencial **só de escrita**, então os backups estão intactos e ilegíveis para o invasor); rotacionar todos os segredos (`.env`), `SESSION_SECRET`, chaves do Pluggy e da IA; revogar Items no Pluggy |
-| Banco corrompido/perdido                     | Restaurar do último backup criptografado em ambiente novo, validar RLS, apontar o compose                                                                                                                                                                                                                       |
-| Custo da IA disparou                         | Desligar (`ANTHROPIC_API_KEY` vazia) e reiniciar; investigar rota/usuário via log de tokens                                                                                                                                                                                                                     |
+| Cenário                                      | Primeira ação                                                                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Suspeita de sessão roubada / celular perdido | Revogar **todas** as `Session` do User (Configurações, ou `UPDATE` direto pelo superusuário), trocar senha, revisar log de reautenticação                                                                                                                    |
+| Vazou `SESSION_SECRET`/`.env`                | Rotacionar `SESSION_SECRET` (invalida sessões), trocar demais segredos, revisar logs de acesso                                                                                                                                                               |
+| Vazou `DATA_ENCRYPTION_KEY` ou dump do banco | Tratar como vazamento total: rotacionar chave (abaixo), trocar senhas, avisar os Users; avaliar dever de comunicar (LGPD)                                                                                                                                    |
+| Disco cheio                                  | `docker image prune -f`, `docker system df`, conferir volume do Postgres; nunca apagar volume sem backup                                                                                                                                                     |
+| VPS comprometida (invasão)                   | Isolar/desligar a VPS, restaurar em máquina nova a partir do backup (a VPS só tinha a chave **pública** e credencial **só de escrita**, então os backups estão intactos e ilegíveis para o invasor); rotacionar todos os segredos (`.env`), `SESSION_SECRET` |
+| Banco corrompido/perdido                     | Restaurar do último backup criptografado em ambiente novo, validar RLS, apontar o compose                                                                                                                                                                    |
 
 **Rotação da `DATA_ENCRYPTION_KEY`**: adicionar a chave nova como
 `keyVersion = N+1` (a antiga continua só para leitura), rodar o job de
@@ -135,13 +122,13 @@ antiga. Guardar as chaves fora da VPS.
 
 ## 7. Tarefas recorrentes
 
-| Frequência | Tarefa                                                                                |
-| ---------- | ------------------------------------------------------------------------------------- |
-| Diária     | Backup (cron); sync bancário (job da API)                                             |
-| Semanal    | Revisar PRs do Dependabot; olhar alertas de uptime/sync                               |
-| Mensal     | **Drill de restore**; conferir custo Pluggy/IA; revisar sessões ativas                |
-| Trimestral | Revisar se o consentimento de algum Item vence; testar recuperação de 2FA             |
-| Anual      | Reconsentimento Open Finance (o app avisa); revisar este runbook e o modelo de ameaça |
+| Frequência | Tarefa                                             |
+| ---------- | -------------------------------------------------- |
+| Diária     | Backup (cron)                                      |
+| Semanal    | Revisar PRs do Dependabot; olhar alertas de uptime |
+| Mensal     | **Drill de restore**; revisar sessões ativas       |
+| Trimestral | Testar recuperação de 2FA                          |
+| Anual      | Revisar este runbook e o modelo de ameaça          |
 
 ## 8. E-mail transacional (SMTP)
 

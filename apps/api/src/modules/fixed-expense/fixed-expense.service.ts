@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import type { FixedExpense as FixedExpenseRow } from '@prisma/client'
 import type { CreateFixedExpenseInput, FixedExpense, UpdateFixedExpenseInput } from '@gastos/shared'
-import { monthKey } from '../../common/date/timezone'
+import { resolveMonthKey } from '../../common/date/timezone'
 import { NotFoundError } from '../../common/errors/domain.error'
 import { FixedExpenseRepository } from './fixed-expense.repository'
 
@@ -12,57 +12,51 @@ export class FixedExpenseService {
   constructor(private readonly repo: FixedExpenseRepository) {}
 
   async create(userId: string, input: CreateFixedExpenseInput): Promise<FixedExpense> {
-    return toDto(await this.repo.create(userId, input.name, input.amountCents, input.half), new Set())
+    return toDto(await this.repo.create(userId, input.name, input.amountCents), false)
   }
 
   async update(userId: string, id: string, input: UpdateFixedExpenseInput): Promise<FixedExpense> {
     const result = await this.repo.update(userId, id, input)
     if (result.count === 0) throw NOT_FOUND()
-    const row = await this.repo.findById(userId, id)
+    const [row, paid] = await Promise.all([
+      this.repo.findById(userId, id),
+      this.repo.findPaidIds(userId, resolveMonthKey()),
+    ])
     if (!row) throw NOT_FOUND()
-    await this.repo.deleteStalePayments(
-      userId,
-      id,
-      sharesOf(row).map((share) => share.half),
-    )
-    return toDto(row, await this.repo.findPaidHalves(userId, monthKey(new Date())))
+    return toDto(row, paid.has(id))
   }
 
-  async list(userId: string, includeArchived: boolean): Promise<FixedExpense[]> {
+  async list(userId: string, includeArchived: boolean, month?: string): Promise<FixedExpense[]> {
     const [rows, paid] = await Promise.all([
       this.repo.findMany(userId, includeArchived),
-      this.repo.findPaidHalves(userId, monthKey(new Date())),
+      this.repo.findPaidIds(userId, resolveMonthKey(month)),
     ])
-    return rows.map((row) => toDto(row, paid))
+    return rows.map((row) => toDto(row, paid.has(row.id)))
   }
 
-  async markPaid(userId: string, id: string, half: number): Promise<void> {
+  async markPaid(userId: string, id: string, month?: string): Promise<void> {
+    const key = resolveMonthKey(month)
     const row = await this.repo.findById(userId, id)
-    if (!row || row.archivedAt || !hasShare(row, half)) throw NOT_FOUND()
-    await this.repo.markPaid(userId, id, monthKey(new Date()), half)
+    if (!row || row.archivedAt) throw NOT_FOUND()
+    await this.repo.markPaid(userId, id, key)
   }
 
-  async unmarkPaid(userId: string, id: string, half: number): Promise<void> {
+  async unmarkPaid(userId: string, id: string, month?: string): Promise<void> {
+    const key = resolveMonthKey(month)
     const row = await this.repo.findById(userId, id)
-    if (!row || !hasShare(row, half)) throw NOT_FOUND()
-    await this.repo.unmarkPaid(userId, id, monthKey(new Date()), half)
+    if (!row) throw NOT_FOUND()
+    await this.repo.unmarkPaid(userId, id, key)
   }
 
-  async getFigures(
-    userId: string,
-    month: string,
-  ): Promise<{ totalCents: number; firstHalfCents: number; secondHalfCents: number; paidCents: number }> {
-    const [rows, paid] = await Promise.all([this.repo.findMany(userId, false), this.repo.findPaidHalves(userId, month)])
-    const figures = { totalCents: 0, firstHalfCents: 0, secondHalfCents: 0, paidCents: 0 }
+  async getFigures(userId: string, month: string): Promise<{ totalCents: number; unpaidCents: number }> {
+    const [rows, paid] = await Promise.all([this.repo.findMany(userId, false), this.repo.findPaidIds(userId, month)])
+    let totalCents = 0
+    let unpaidCents = 0
     for (const row of rows) {
-      figures.totalCents += row.amountCents
-      for (const share of sharesOf(row)) {
-        if (share.half === 1) figures.firstHalfCents += share.amountCents
-        else figures.secondHalfCents += share.amountCents
-        if (paid.has(`${row.id}:${share.half}`)) figures.paidCents += share.amountCents
-      }
+      totalCents += row.amountCents
+      if (!paid.has(row.id)) unpaidCents += row.amountCents
     }
-    return figures
+    return { totalCents, unpaidCents }
   }
 
   async archive(userId: string, id: string): Promise<void> {
@@ -71,27 +65,12 @@ export class FixedExpenseService {
   }
 }
 
-function sharesOf(row: FixedExpenseRow): { half: 1 | 2; amountCents: number }[] {
-  if (row.half === 2) return [{ half: 2, amountCents: row.amountCents }]
-  if (row.half !== 3) return [{ half: 1, amountCents: row.amountCents }]
-  const firstShare = Math.floor(row.amountCents / 2)
-  return [
-    { half: 1, amountCents: firstShare },
-    { half: 2, amountCents: row.amountCents - firstShare },
-  ]
-}
-
-function hasShare(row: FixedExpenseRow, half: number): boolean {
-  return sharesOf(row).some((share) => share.half === half)
-}
-
-function toDto(row: FixedExpenseRow, paid: Set<string>): FixedExpense {
+function toDto(row: FixedExpenseRow, paid: boolean): FixedExpense {
   return {
     id: row.id,
     name: row.name,
     amountCents: row.amountCents,
-    half: row.half === 2 || row.half === 3 ? row.half : 1,
-    shares: sharesOf(row).map((share) => ({ ...share, paid: paid.has(`${row.id}:${share.half}`) })),
+    paid,
     archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
   }

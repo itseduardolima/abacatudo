@@ -8,17 +8,15 @@ import { useUpdateFixedExpense } from '@/hooks/queries/use-update-fixed-expense'
 import { useCreateFixedExpense } from '@/hooks/queries/use-create-fixed-expense'
 import { useFixedExpenses } from '@/hooks/queries/use-fixed-expenses'
 import { ApiClientError } from '@/lib/api-client'
-import { formatMoney, parseMoneyInput } from '@/lib/utils/format-money'
-
-const HALF_BY_VALUE = { '1': 1, '2': 2, '3': 3 } as const
+import { maskMoneyInput, parseMoneyInput } from '@/lib/utils/format-money'
 
 interface FormValues {
   name: string
   amount: string
 }
 
-// Hook de página: só orquestração (04-padroes-codigo). `amount` é o texto digitado ("120,00"); vira
-// `amountCents` só na hora de mandar pra API (parseMoneyInput) — nunca validado no cliente, só convertido.
+const EMPTY_FORM: FormValues = { name: '', amount: '' }
+
 export function useFixedExpensesPage() {
   const fixedExpenses = useFixedExpenses()
   const createFixedExpense = useCreateFixedExpense()
@@ -28,7 +26,6 @@ export function useFixedExpensesPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [ruleError, setRuleError] = useState<string | null>(null)
-  const [half, setHalf] = useState<'1' | '2' | '3'>('1')
   const submissionRef = useRef(0)
   const {
     register,
@@ -36,24 +33,19 @@ export function useFixedExpensesPage() {
     setError,
     reset,
     formState: { errors },
-  } = useForm<FormValues>({ defaultValues: { name: '', amount: '' } })
+  } = useForm<FormValues>({ defaultValues: EMPTY_FORM })
 
   const onSubmit = handleSubmit(async (values) => {
     const submission = ++submissionRef.current
     setRuleError(null)
-    const amountCents = parseMoneyInput(values.amount)
-    if (Number.isNaN(amountCents)) {
-      setError('amount', { message: 'Informe um valor válido.' })
-      return
-    }
+    const amountCents = values.amount ? parseMoneyInput(values.amount) : 0
 
     try {
-      const input = { name: values.name, amountCents, half: HALF_BY_VALUE[half] }
+      const input = { name: values.name, amountCents }
       if (editingId) await updateFixedExpense.mutateAsync({ id: editingId, ...input })
       else await createFixedExpense.mutateAsync(input)
       if (submission !== submissionRef.current) return
-      reset()
-      setHalf('1')
+      reset(EMPTY_FORM)
       setEditingId(null)
       setIsFormOpen(false)
     } catch (error) {
@@ -62,8 +54,8 @@ export function useFixedExpensesPage() {
 
       const fieldErrors = error.error.details?.fieldErrors as Record<string, string[] | undefined> | undefined
       if (fieldErrors?.name?.[0]) setError('name', { message: fieldErrors.name[0] })
-      else if (fieldErrors?.amountCents?.[0]) setError('amount', { message: fieldErrors.amountCents[0] })
-      else setRuleError(error.error.message)
+      if (fieldErrors?.amountCents?.[0]) setError('amount', { message: fieldErrors.amountCents[0] })
+      if (!fieldErrors?.name?.[0] && !fieldErrors?.amountCents?.[0]) setRuleError(error.error.message)
     }
   })
 
@@ -76,13 +68,10 @@ export function useFixedExpensesPage() {
       submissionRef.current++
       setIsFormOpen(false)
       setEditingId(null)
-      setHalf('1')
-      reset()
+      reset(EMPTY_FORM)
       setRuleError(null)
     },
     register,
-    half,
-    setHalf,
     errors,
     onSubmit,
     isSubmitting: createFixedExpense.isPending || updateFixedExpense.isPending,
@@ -95,8 +84,7 @@ export function useFixedExpensesPage() {
       setRuleError(null)
       setMenuId(null)
       setEditingId(expense.id)
-      setHalf(String(expense.half) as '1' | '2' | '3')
-      reset({ name: expense.name, amount: formatMoney(expense.amountCents).replace('R$ ', '') })
+      reset({ name: expense.name, amount: maskMoneyInput(String(expense.amountCents)) })
       setIsFormOpen(true)
     },
     ruleError,

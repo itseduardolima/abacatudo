@@ -1,7 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core'
-import { ScheduleModule } from '@nestjs/schedule'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { ZodValidationPipe } from 'nestjs-zod'
 import { validateEnv } from './common/config/env'
@@ -10,18 +9,14 @@ import { AuthGuard } from './common/guards/auth.guard'
 import { RequestIdMiddleware } from './common/middlewares/request-id.middleware'
 import { SessionMiddleware } from './common/middlewares/session.middleware'
 import { AccountModule } from './modules/account/account.module'
-import { AiModule } from './modules/ai/ai.module'
 import { AuthModule } from './modules/auth/auth.module'
-import { BankingModule } from './modules/banking/banking.module'
 import { BudgetModule } from './modules/budget/budget.module'
-import { CategoryModule } from './modules/category/category.module'
+import { ChargeModule } from './modules/charge/charge.module'
 import { FixedExpenseModule } from './modules/fixed-expense/fixed-expense.module'
 import { HealthModule } from './modules/health/health.module'
-import { InsightModule } from './modules/insight/insight.module'
 import { InvoiceModule } from './modules/invoice/invoice.module'
 import { MailModule } from './modules/mail/mail.module'
 import { PersonModule } from './modules/person/person.module'
-import { TransactionModule } from './modules/transaction/transaction.module'
 import { PrismaModule } from './prisma/prisma.module'
 
 // Módulos de domínio entram aqui conforme forem criados, um por vez.
@@ -36,20 +31,15 @@ import { PrismaModule } from './prisma/prisma.module'
         return [{ ttl: 60_000, limit: 120, skipIf: () => !enabled }]
       },
     }),
-    ScheduleModule.forRoot(),
     PrismaModule,
     MailModule,
     AuthModule,
     AccountModule,
     PersonModule,
-    CategoryModule,
-    BankingModule,
-    TransactionModule,
+    ChargeModule,
     InvoiceModule,
     BudgetModule,
     FixedExpenseModule,
-    InsightModule,
-    AiModule,
     HealthModule,
   ],
   providers: [

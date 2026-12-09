@@ -4,9 +4,9 @@ import { apiRequest } from '@/lib/api-client'
 
 export const BUDGET_MONTH_QUERY_KEY = ['budget-month']
 
-export function useBudgetMonth() {
+export function useBudgetMonth(month: string) {
   return useQuery({
-    queryKey: BUDGET_MONTH_QUERY_KEY,
-    queryFn: () => apiRequest('/budget/month', { schema: budgetMonthSchema }),
+    queryKey: [...BUDGET_MONTH_QUERY_KEY, month],
+    queryFn: () => apiRequest(`/budget/month?month=${month}`, { schema: budgetMonthSchema }),
   })
 }

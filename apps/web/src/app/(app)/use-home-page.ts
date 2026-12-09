@@ -1,102 +1,99 @@
 'use client'
 
+import type { Invoice } from '@gastos/shared'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { useForecastMonth } from '@/hooks/use-forecast-month'
-import { useAccounts } from '@/hooks/queries/use-accounts'
+import { useMonthNavigation } from '@/hooks/use-month-navigation'
 import { useBudgetPace } from '@/hooks/queries/use-budget-pace'
-import { useConnectBank } from '@/hooks/queries/use-connect-bank'
-import { useInvoices } from '@/hooks/queries/use-invoice'
 import { useFixedExpenses } from '@/hooks/queries/use-fixed-expenses'
 import { useMe } from '@/hooks/queries/use-me'
+import { useMonthSummary } from '@/hooks/queries/use-month-summary'
 import { useSetFixedExpensePaid } from '@/hooks/queries/use-set-fixed-expense-paid'
+import { useUpdateInvoice } from '@/hooks/queries/use-update-invoice'
 import { ApiClientError } from '@/lib/api-client'
-import { PluggyConnectError } from '@/lib/pluggy-connect'
-import { fixedExpenseShareKey } from '@/lib/utils/fixed-expense-key'
-import { currentMonthKey } from '@/lib/utils/format-month'
-import { earliestHistoryMonth, latestForecastMonth } from '@/lib/utils/latest-forecast-month'
+import { maskMoneyInput, parseMoneyInput } from '@/lib/utils/format-money'
 
 export function useHomePage() {
   const router = useRouter()
   const me = useMe()
-  const accounts = useAccounts()
-  const connectBank = useConnectBank()
-  const [connectError, setConnectError] = useState<string | null>(null)
-  const fixedExpenses = useFixedExpenses()
+  const { month, goToPreviousMonth, goToNextMonth } = useMonthNavigation()
+  const summary = useMonthSummary(month)
+  const pace = useBudgetPace(month)
+  const fixedExpenses = useFixedExpenses(month)
+  const updateInvoice = useUpdateInvoice()
   const setFixedExpensePaid = useSetFixedExpensePaid()
-  const [paidError, setPaidError] = useState<string | null>(null)
-  const [pendingPaidKeys, setPendingPaidKeys] = useState<ReadonlySet<string>>(new Set())
 
-  // O middleware só olha se o cookie existe, nunca se a sessão ainda é válida — quem confirma de verdade
-  // é a API. Cookie velho (revogado, expirado) vira 401 aqui, e manda pro login em vez de mostrar a tela
-  // quebrada (visto ao vivo: sem isso, ficava "Olá, undefined").
+  const [editing, setEditing] = useState<Invoice | null>(null)
+  const [total, setTotal] = useState('')
+  const [paid, setPaid] = useState(false)
+  const [invoiceError, setInvoiceError] = useState<string | null>(null)
+  const [paidError, setPaidError] = useState<string | null>(null)
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set())
+
   useEffect(() => {
     if (me.isError) router.replace('/login')
   }, [me.isError, router])
 
-  const cardAccounts = (accounts.data ?? []).filter((account) => account.type === 'CREDIT_CARD' && !account.archivedAt)
+  const openInvoice = (invoice: Invoice) => {
+    setEditing(invoice)
+    setTotal(invoice.totalCents > 0 ? maskMoneyInput(String(invoice.totalCents)) : '')
+    setPaid(Boolean(invoice.paidAt))
+    setInvoiceError(null)
+  }
 
-  const currentInvoices = useInvoices(cardAccounts.map((account) => account.id))
-  const forecast = useForecastMonth(
-    latestForecastMonth(currentInvoices.map((query) => query.data?.lastForecastMonth)),
-    null,
-    earliestHistoryMonth(currentInvoices.map((query) => query.data?.firstMonth)),
-  )
-  const invoiceMonth = forecast.month === currentMonthKey() ? undefined : forecast.month
-  const pace = useBudgetPace(invoiceMonth)
-  const monthInvoices = useInvoices(
-    cardAccounts.map((account) => account.id),
-    invoiceMonth,
-  )
+  const closeInvoice = () => setEditing(null)
 
-  const onConnectBank = async () => {
-    setConnectError(null)
+  const saveInvoice = async () => {
+    if (!editing) return
+    setInvoiceError(null)
+    const totalCents = total ? parseMoneyInput(total) : 0
     try {
-      const id = await connectBank.mutateAsync()
-      if (id) router.push(`/connect-bank/${id}`)
+      await updateInvoice.mutateAsync({ accountId: editing.accountId, month, input: { totalCents, paid } })
+      setEditing(null)
     } catch (error) {
-      if (error instanceof ApiClientError) setConnectError(error.error.message)
-      else if (error instanceof PluggyConnectError) setConnectError(error.message)
+      if (error instanceof ApiClientError) setInvoiceError(error.error.message)
       else throw error
     }
   }
 
-  const onTogglePaid = async (id: string, half: 1 | 2, paid: boolean) => {
-    const key = fixedExpenseShareKey(id, half)
-    if (pendingPaidKeys.has(key)) return
+  const togglePaid = async (id: string, nextPaid: boolean) => {
+    if (pendingIds.has(id)) return
     setPaidError(null)
-    setPendingPaidKeys((keys) => new Set(keys).add(key))
+    setPendingIds((ids) => new Set(ids).add(id))
     try {
-      await setFixedExpensePaid.mutateAsync({ id, half, paid })
+      await setFixedExpensePaid.mutateAsync({ id, month, paid: nextPaid })
     } catch (error) {
       if (error instanceof ApiClientError) setPaidError(error.error.message)
       else throw error
     } finally {
-      setPendingPaidKeys((keys) => {
-        const next = new Set(keys)
-        next.delete(key)
+      setPendingIds((ids) => {
+        const next = new Set(ids)
+        next.delete(id)
         return next
       })
     }
   }
 
   return {
-    isLoadingMe: me.isPending || me.isError,
+    month,
+    goToPreviousMonth,
+    goToNextMonth,
+    isLoading: me.isPending || me.isError || summary.isPending || pace.isPending,
+    summary: summary.data,
     pace: pace.data,
-    isLoadingPace: pace.isPending,
-    cardAccounts,
-    invoiceByAccountId: new Map(
-      cardAccounts.map((account, index) => [account.id, monthInvoices[index]?.data] as const),
-    ),
-    forecast,
-    isLoadingInvoices: monthInvoices.some((query) => query.isPending),
-    isLoadingAccounts: accounts.isPending,
-    onConnectBank,
-    isConnectingBank: connectBank.isPending,
-    connectError,
     fixedExpenses: fixedExpenses.data ?? [],
-    onTogglePaid,
-    pendingPaidKeys,
+    editing,
+    total,
+    paid,
+    setTotal,
+    setPaid,
+    openInvoice,
+    closeInvoice,
+    saveInvoice,
+    isSavingInvoice: updateInvoice.isPending,
+    invoiceError,
+    togglePaid,
+    pendingIds,
     paidError,
   }
 }

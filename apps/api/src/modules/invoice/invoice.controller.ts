@@ -1,28 +1,16 @@
-import { Controller, Get, Query } from '@nestjs/common'
-import type { AccountInvoice, EstimatedInstallmentsResponse, Invoice, StatementsResponse } from '@gastos/shared'
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common'
+import type { Invoice, MonthSummary, StatementsResponse } from '@gastos/shared'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
+import { UpdateInvoiceDto } from './dto/update-invoice.dto'
 import { InvoiceService } from './invoice.service'
 
-@Controller('invoice')
+@Controller('invoices')
 export class InvoiceController {
   constructor(private readonly invoices: InvoiceService) {}
 
   @Get()
-  getForAccount(
-    @CurrentUser() userId: string,
-    @Query('accountId') accountId?: string,
-    @Query('month') month?: string,
-  ): Promise<AccountInvoice> {
-    return this.invoices.getForAccount(userId, accountId, month)
-  }
-
-  @Get('estimates')
-  getEstimates(
-    @CurrentUser() userId: string,
-    @Query('accountId') accountId?: string,
-    @Query('month') month?: string,
-  ): Promise<EstimatedInstallmentsResponse> {
-    return this.invoices.getEstimates(userId, accountId, month)
+  getMonth(@CurrentUser() userId: string, @Query('month') month?: string): Promise<MonthSummary> {
+    return this.invoices.getMonth(userId, month)
   }
 
   @Get('statements')
@@ -30,8 +18,13 @@ export class InvoiceController {
     return this.invoices.getStatements(userId, month)
   }
 
-  @Get('summary')
-  getSummary(@CurrentUser() userId: string): Promise<Invoice> {
-    return this.invoices.getSummary(userId)
+  @Patch(':accountId')
+  update(
+    @CurrentUser() userId: string,
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Body() body: UpdateInvoiceDto,
+    @Query('month') month?: string,
+  ): Promise<Invoice> {
+    return this.invoices.update(userId, accountId, month, body)
   }
 }

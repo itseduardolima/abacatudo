@@ -4,11 +4,10 @@ import { apiRequest } from '@/lib/api-client'
 
 export const STATEMENTS_QUERY_KEY = ['statements']
 
-export function useStatements(month: string | undefined, enabled: boolean) {
+export function useStatements(month: string, enabled: boolean) {
   return useQuery({
-    queryKey: [...STATEMENTS_QUERY_KEY, month ?? 'current'],
-    queryFn: () =>
-      apiRequest(`/invoice/statements${month ? `?month=${month}` : ''}`, { schema: statementsResponseSchema }),
+    queryKey: [...STATEMENTS_QUERY_KEY, month],
+    queryFn: () => apiRequest(`/invoices/statements?month=${month}`, { schema: statementsResponseSchema }),
     enabled,
     staleTime: 0,
   })

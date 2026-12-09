@@ -1,21 +1,15 @@
 'use client'
 
-import { BarChart3, Home, Receipt } from 'lucide-react'
+import { HandCoins, Home } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { SettingsMenu } from './SettingsMenu'
 
-// Barra flutuante do protótipo (08-fatura .nav): pílula com 16px de margem, só o item ativo mostra
-// rótulo (dentro de uma pílula lima); os outros são só o ícone. Nav de verdade é Início/Fatura/
-// Relatórios/Configurar (05-componentizacao § layout) — "Fatura" aponta pra /transactions (onde a
-// correção de categoria/pessoa já existe) até existir a tela dedicada do protótipo (09-classificar).
-// "Orçamento" (alvo) saiu: nunca teve tela, só ocupava espaço; Configurar (engrenagem) é o item novo,
-// abre o menu que antes vivia solto no rodapé da Início. Ícones: lucide-react (traço fino, mesma família
-// visual do protótipo) em vez de SVG desenhado à mão por ícone.
+// Barra flutuante do protótipo: pílula com 16px de margem, só o item ativo mostra rótulo (dentro de uma
+// pílula lima). Início / Não é meu / Configurar (06-design-system-temas § Telas).
 const LINKS = [
   { href: '/', label: 'Início', icon: Home },
-  { href: '/transactions', label: 'Fatura', icon: Receipt },
-  { href: '/reports', label: 'Relatórios', icon: BarChart3 },
+  { href: '/charges', label: 'Não é meu', icon: HandCoins },
 ] as const
 
 export function BottomNav() {
@@ -27,8 +21,7 @@ export function BottomNav() {
       style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       {LINKS.map(({ href, label, icon: Icon }) => {
-        const isActive =
-          href === '/' ? pathname === '/' || pathname.startsWith('/movements') : pathname.startsWith(href)
+        const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
         return (
           <Link
             key={href}

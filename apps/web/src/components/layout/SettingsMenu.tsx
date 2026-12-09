@@ -12,17 +12,15 @@ import { useMe } from '@/hooks/queries/use-me'
 const SETTINGS_LINKS = [
   { href: '/settings/profile', label: 'Meu perfil' },
   { href: '/settings/security', label: 'Segurança' },
-  { href: '/accounts', label: 'Contas' },
+  { href: '/accounts', label: 'Cartões' },
   { href: '/settings/people', label: 'Pessoas' },
-  { href: '/settings/categories', label: 'Categorias' },
   { href: '/settings/fixed-expenses', label: 'Gastos fixos' },
   { href: '/settings/income', label: 'Renda' },
 ] as const
 
 const INVITE_LINK = { href: '/settings/invite', label: 'Convidar' } as const
 
-// Mesmo padrão de bottom sheet do protótipo (04-escolher-banco: "Conectar cartão" — véu escuro + folha
-// com puxador subindo da base, nunca um popover de canto). `triggerClassName` deixa o botão da engrenagem
+// Bottom sheet do protótipo: véu escuro + folha com puxador subindo da base, nunca um popover de canto. `triggerClassName` deixa o botão da engrenagem
 // se comportar como qualquer outro item da nav de origem (mesmo tamanho, mesmo estado), em vez de um
 // componente com visual próprio.
 export function SettingsMenu({ triggerClassName }: { triggerClassName: string }) {

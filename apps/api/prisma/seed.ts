@@ -3,9 +3,8 @@
 // padrão do pdv-web para o seed do primeiro superadmin).
 //
 // Roda fora de uma request: por isso seta o usuário explicitamente no AsyncLocalStorage antes de tocar em
-// Person/Category (RLS por userId — 08-seguranca § 1), depois de já ter o id do User criado.
+// Person (RLS por userId — 08-seguranca § 1), depois de já ter o id do User criado.
 import argon2 from 'argon2'
-import { DEFAULT_CATEGORIES } from '../src/common/default-categories'
 import { assertStrongPassword } from '../src/common/security/password-policy'
 import { runAsUser } from '../src/common/user-context'
 import { createPrismaClient } from '../src/prisma/prisma.client'
@@ -40,18 +39,10 @@ async function main(): Promise<void> {
     } else {
       await prisma.person.create({ data: { userId: user.id, name: personName, isSelf: true } })
     }
-
-    for (const name of DEFAULT_CATEGORIES) {
-      await prisma.category.upsert({
-        where: { userId_name: { userId: user.id, name } },
-        update: {},
-        create: { userId: user.id, name },
-      })
-    }
   })
 
   await prisma.$disconnect()
-  console.log(`Seed ok: ${user.email} (${DEFAULT_CATEGORIES.length} categorias, Person "${personName}")`)
+  console.log(`Seed ok: ${user.email} (Person "${personName}")`)
 }
 
 main().catch((error: unknown) => {

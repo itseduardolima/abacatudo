@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 
-// Carrossel arrastável entre os cards do hero (ritmo, saldo de benefício...) — scroll nativo com snap,
+// Carrossel arrastável entre os cards do hero (Meu, Falta pagar) — scroll nativo com snap,
 // sem biblioteca de drag; os pontinhos só refletem a posição do scroll, nunca a controlam. Com um card só,
 // não vira carrossel (sem pontinho sozinho, sem scroll à toa).
 export function HeroCarousel({ cards }: { cards: { key: string; content: ReactNode }[] }) {

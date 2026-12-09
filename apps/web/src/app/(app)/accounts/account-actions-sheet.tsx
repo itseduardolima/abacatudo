@@ -1,24 +1,20 @@
 'use client'
 
 import type { Account } from '@gastos/shared'
-import { CalendarDays, Pencil, Tag, Trash2, Wallet } from 'lucide-react'
+import { Archive, Pencil, Tag } from 'lucide-react'
 import { useEffect } from 'react'
 
 export function AccountActionsSheet({
   account,
   onRename,
   onPickLogo,
-  onBilling,
-  onToggleBenefit,
-  onRemove,
+  onArchive,
   onClose,
 }: {
   account: Account
   onRename: () => void
   onPickLogo: () => void
-  onBilling: () => void
-  onToggleBenefit: () => void
-  onRemove: () => void
+  onArchive: () => void
   onClose: () => void
 }) {
   useEffect(() => {
@@ -51,25 +47,16 @@ export function AccountActionsSheet({
         </button>
         <button type="button" onClick={onPickLogo} className={itemClass}>
           <Tag size={18} strokeWidth={1.8} className="text-ink" />
-          <span className="font-medium text-ink">Bandeira do banco</span>
+          <span className="font-medium text-ink">Logo do banco</span>
         </button>
-        {account.type === 'CREDIT_CARD' && (
-          <button type="button" onClick={onBilling} className={itemClass}>
-            <CalendarDays size={18} strokeWidth={1.8} className="text-ink" />
-            <span className="font-medium text-ink">Fechamento e vencimento</span>
-          </button>
-        )}
-        {account.type === 'CHECKING' && (
-          <button type="button" onClick={onToggleBenefit} className={itemClass}>
-            <Wallet size={18} strokeWidth={1.8} className="text-ink" />
-            <span className="font-medium text-ink">
-              {account.isBenefitAccount ? 'Deixar de ser conta de benefício' : 'Marcar como conta de benefício'}
+        <button type="button" onClick={onArchive} className={itemClass}>
+          <Archive size={18} strokeWidth={1.8} className="text-danger" />
+          <span>
+            <span className="block font-medium text-danger">Arquivar cartão</span>
+            <span className="block text-xs text-muted">
+              Some da Início; as faturas já digitadas continuam nos meses delas. Dá para restaurar.
             </span>
-          </button>
-        )}
-        <button type="button" onClick={onRemove} className={itemClass}>
-          <Trash2 size={18} strokeWidth={1.8} className="text-danger" />
-          <span className="font-medium text-danger">Remover conta</span>
+          </span>
         </button>
       </div>
     </div>

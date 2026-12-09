@@ -1,5 +1,10 @@
 # Product Backlog
 
+> **Histórico (2026-12-09):** este arquivo descreve a versão com integração
+> bancária (Pluggy), categorias, relatórios e IA, que saíram do produto. O
+> plano atual está em [`TODO.md`](../../TODO.md) § Sem integração bancária e
+> as regras em [`03-regras-negocio.md`](../specs/03-regras-negocio.md).
+
 Gerado a partir de [`../specs/`](../specs/) (regras em
 [`03-regras-negocio.md`](../specs/03-regras-negocio.md)). Estimativas em Story
 Points (Fibonacci: 1, 2, 3, 5, 8) — referência inicial, recalibrar depois da

@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
-import { DEFAULT_CATEGORIES } from '../../common/default-categories'
 import { PRISMA, type PrismaService, setUserInTransaction } from '../../prisma/prisma.client'
 
 export type UserRole = 'ADMIN' | 'MEMBER'
@@ -150,7 +149,6 @@ export class AuthRepository {
       })
       await setUserInTransaction(tx, user.id)
       await tx.person.create({ data: { userId: user.id, name: data.name, isSelf: true } })
-      await tx.category.createMany({ data: DEFAULT_CATEGORIES.map((name) => ({ userId: user.id, name })) })
       return true
     })
   }

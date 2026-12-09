@@ -2,9 +2,9 @@
 
 Mesma estrutura e o mesmo padrão do `pdv-web` (`../pdv-web/docs/specs/08-seguranca.md`),
 adaptados a este sistema: **multiusuário com dado financeiro pessoal**,
-integração com bancos (Pluggy), IA, self-hosted numa VPS. Cada item diz
+self-hosted numa VPS, sem integração bancária nem IA (decisão de 2026-12-09). Cada item diz
 _onde_ no código se aplica. Onde este projeto é mais exigente que o PDV, o
-motivo está explícito: aqui um vazamento entrega extrato bancário.
+motivo está explícito: aqui um vazamento entrega a vida financeira do User.
 
 ## 1. Vazamento de dado entre usuários (o maior risco)
 
@@ -17,19 +17,18 @@ Um User nunca pode ver dado de outro. Duas camadas, nunca só uma (ver
   isso em code review é mais importante que revisar estilo.
 - **Camada de banco (RLS)**: policies `user_isolation` (`USING` + `WITH
 CHECK`) com `FORCE ROW LEVEL SECURITY` em toda tabela de domínio
-  (`Account`, `Transaction`, `Person`, `Category`, `Rule`, `Budget*`,
-  `PluggyItem`...; tabelas filhas via
-  `EXISTS` no pai). A extensão do Prisma
+  (`Account`, `Invoice`, `Charge`, `Split`, `Person`, `BudgetMonth`,
+  `FixedExpense`, `FixedExpensePayment`...). A extensão do Prisma
   (`apps/api/src/prisma/prisma.client.ts`) roda toda operação numa transação
   com `set_config('app.user_id', <user do request>, true)`. Sem `userId` no
   contexto, as tabelas não devolvem nem aceitam nenhuma linha.
 - **Condições para valer**: a API conecta como usuário **sem superusuário e
   sem BYPASSRLS** (`infra/postgres/init-app-role.sh`); scripts fora de
-  request (seed, jobs) setam o usuário explicitamente. Prova manual (psql
+  request (seed) setam o usuário explicitamente. Prova manual (psql
   como o usuário da API): sem `app.user_id` → 0 linhas; com o User A → só
   linhas de A; `INSERT` com `userId` de outro → "violates row-level security
   policy".
-- **Jobs em background** (sync, insights) rodam **um usuário por vez** com
+- **Código fora de request** (seed, job futuro) roda **um usuário por vez** com
   `userStorage.run({ userId }, ...)`; o `await` da query fica **dentro** do
   callback (devolver a `PrismaPromise` sem awaitar perde o contexto do
   `AsyncLocalStorage` — pegadinha real já documentada no `pdv-web`).
@@ -59,23 +58,18 @@ CHECK`) com `FORCE ROW LEVEL SECURITY` em toda tabela de domínio
     tabelas** seguem sob RLS normalmente;
   - o teste de isolamento com 2 Users cobre essas tabelas explicitamente
     (não basta a RLS, que aqui não existe).
-- **Ferramentas da IA e endpoints de leitura nunca aceitam `userId` do
-  cliente** — vem sempre da sessão (`10-ia.md`).
+- **Endpoints nunca aceitam `userId` do cliente** — vem sempre da sessão.
 - **Teste obrigatório**: para todo módulo novo, um teste que cria dado em
   dois Users e prova que a query de um nunca retorna o do outro. É
   Definition of Done (`docs/scrum/SPRINTS.md`).
 
 ## 2. XSS
 
-- Sem `dangerouslySetInnerHTML` em lugar nenhum. Texto de estabelecimento,
-  nome de Person, nota e **saída da IA** são tratados como texto puro
-  (estabelecimentos e a IA são controlados por terceiros).
-- Markdown na resposta do chat (se usado): renderizador sem HTML bruto, sem
-  imagens remotas automáticas, links com `rel="noopener noreferrer"`.
+- Sem `dangerouslySetInnerHTML` em lugar nenhum. Descrição de compra, nome
+  de cartão e de Person são tratados como texto puro.
 - **CSP** restringindo `script-src` a `'self'` (com nonce onde o Next exigir)
-  e `connect-src`/`frame-src` à origem própria mais o domínio do widget
-  Pluggy Connect. O Pluggy Connect é o **único** script/iframe de terceiro
-  permitido, carregado só na tela de conectar banco.
+  e `connect-src`/`frame-src` à origem própria. Nenhum script ou iframe de
+  terceiro.
 - Cookie de sessão `httpOnly` (ver § 4).
 
 ## 3. CSRF
@@ -141,46 +135,22 @@ padrão é mais alto que o do PDV (que aceitou explicitamente "sem 2FA"):
 Numa VPS única sem CDN/WAF (mesma realidade do `pdv-web`):
 
 - **Rate limiting global** (`@nestjs/throttler`) em toda rota, mais estrito
-  em mutação, login, IA e endpoints que disparam chamada externa (sync, connect
-  token). Ligado por padrão em todo ambiente; `RATE_LIMIT_ENABLED=false` só
+  em mutação e login. Ligado por padrão em todo ambiente; `RATE_LIMIT_ENABLED=false` só
   no `.env` de dev local, nunca em CI/produção.
 - **Caddy como primeira linha**: `request_body max_size` e timeouts (ver
-  `Caddyfile`); `POST` de import limitado a 6 MB no proxy e 5 MB na API.
-- **Payload limit** no `main.ts` (`json({ limit: '1mb' })`) — o import usa
-  rota multipart própria com limite maior e validação estrita.
-- **Timeouts explícitos** em toda chamada externa (Pluggy, Claude, SMTP,
-  banco). Dependência lenta não pode travar o Node.
-- **Custo como vetor de DoS**: rotas que chamam Pluggy/Claude têm limite por
-  User **e** por dia (uma sessão roubada ou um loop no front não pode
-  consumir a cota/billing inteira). `AI_MONTHLY_TOKEN_BUDGET` é a trava dura.
+  `Caddyfile`).
+- **Payload limit** no `main.ts` (`json({ limit: '1mb' })`). Não há upload.
+- **Timeouts explícitos** em toda chamada externa (SMTP, banco). Dependência
+  lenta não pode travar o Node.
 - **Honeypot** no formulário de login/convite/redefinir senha (campo
   invisível; se preenchido, rejeita em silêncio) e log de padrão anômalo
   (rajada de tentativas sem User-Agent de browser) para investigar, não
   para bloquear sozinho.
 
-## 6. Upload (import OFX/CSV)
+## 6. Exportação
 
-Este projeto **não guarda arquivo**: não há MinIO nem storage. O arquivo é
-processado em memória e descartado.
-
-- Restringir **no servidor**, não só no `accept` do input: extensão
-  `.ofx`/`.csv`, tamanho <= 5 MB, content-type conferido, e **conteúdo
-  inspecionado** (OFX começa com cabeçalho/`<OFX>`; CSV decodificado como
-  texto) — arquivo binário ou com formato inesperado é rejeitado.
-- `multer` com `memoryStorage` e `limits` (tamanho, número de arquivos = 1).
-  Nada em disco, nada em `/tmp`.
-- **Parser com limites**: número máximo de linhas (ex.: 50 mil), tamanho
-  máximo de campo, e **sem expansão de entidade externa** no OFX/XML (XXE
-  desligado; preferir parser que trate OFX SGML/XML sem resolver entidades).
-  "Bomba" (linha gigante, arquivo altamente comprimido) → erro, não
-  travamento.
-- Nome do arquivo original **nunca** usado como caminho; só como rótulo
-  exibido e escapado.
-- Conteúdo do arquivo é **dado não-confiável** (descrições vão para o banco
-  como texto, e para a IA como dado — ver `10-ia.md`).
-- **Exportação**: todo campo de texto de CSV exportado é neutralizado contra
-  injeção de fórmula (prefixo `'` se começa com `=`, `+`, `-`, `@`, tab ou
-  CR).
+- Todo campo de texto de CSV exportado é neutralizado contra injeção de
+  fórmula (prefixo `'` se começa com `=`, `+`, `-`, `@`, tab ou CR).
 
 ## 7. Injeção (SQL e afins)
 
@@ -189,7 +159,6 @@ processado em memória e descartado.
   tipado.
 - Filtros e busca validados por Zod antes de chegar ao Prisma; ordenação por
   allowlist de coluna (nunca `orderBy` montado de string do cliente).
-- **A IA nunca escreve SQL** (`10-ia.md`): só chama ferramentas fixas.
 
 ## 8. Mass assignment
 
@@ -201,9 +170,8 @@ Idêntico ao `pdv-web`:
 - Nunca repassar o body inteiro ao Prisma; o `Service` monta `data` campo a
   campo quando o objeto não veio de DTO validado.
 - **Campos que o cliente nunca seta**: `userId`, `id`, `isSelf`,
-  `externalId`, `source`, `pluggyItemId`, `description` (imutável do banco),
-  `amountCents`/`occurredAt` de conta `PLUGGY`, `passwordHash`,
-  `totpSecret`, `createdAt`, `deletedAt`, `consentExpiresAt`. Os schemas de
+  `firstMonth` (calculado pela API), `passwordHash`, `totpSecret`,
+  `createdAt`, `deletedAt`. Os schemas de
   update omitem esses campos na origem.
 - Split e rateio: soma validada pela API; `personId` de um split é conferido
   como pertencente ao User (ID de outro User = `404`, nunca `403`, para não
@@ -211,16 +179,14 @@ Idêntico ao `pdv-web`:
 
 ## 9. Exposição de dados na resposta
 
-- **Nunca** retornar `passwordHash`, `totpSecret`, `tokenHash`, token de
-  Item/Pluggy, `DATA_ENCRYPTION_KEY`, nem o `itemId` cru do Pluggy onde o
-  front não precisa. Resposta é montada a partir do **schema Zod de saída**,
+- **Nunca** retornar `passwordHash`, `totpSecret`, `tokenHash` nem
+  `DATA_ENCRYPTION_KEY`. Resposta é montada a partir do **schema Zod de saída**,
   não devolvendo o registro do Prisma.
 - `DomainExceptionFilter` garante formato fixo de erro (`statusCode`, `code`,
   `message`, `details` só em erro de validação) — nunca stack, nome de tabela
-  ou SQL. **Erro de API externa (Pluggy/Claude) é traduzido** para mensagem
-  própria; o corpo de erro deles nunca chega ao cliente nem ao log completo.
+  ou SQL.
 - `NODE_ENV=production` desliga debug do Nest/Prisma (`log: ['query']` só em
-  dev — logar query é logar extrato bancário).
+  dev — logar query é logar dado financeiro).
 - Respostas de dado financeiro: `Cache-Control: no-store` na API (não fica em
   cache de proxy nem no disco do dispositivo compartilhado). O service worker
   só cacheia assets estáticos e o último mês **em memória de sessão/IndexedDB
@@ -228,16 +194,15 @@ Idêntico ao `pdv-web`:
 
 ## 10. Segredos e configuração
 
-- `SESSION_SECRET`, `DATA_ENCRYPTION_KEY`, `PLUGGY_CLIENT_SECRET`,
-  `PLUGGY_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`, senhas de banco/SMTP: só em
+- `SESSION_SECRET`, `DATA_ENCRYPTION_KEY`, senhas de banco/SMTP: só em
   `.env` (nunca commitado), com entropia real (`openssl rand -hex 32`),
   **diferentes por ambiente**. `deploy-check.sh` barra placeholder.
 - **`DATA_ENCRYPTION_KEY` (AES-256-GCM)**: protege o que não pode aparecer
-  num dump (segredo TOTP, qualquer token de Item). Cada valor tem IV único e
+  num dump (segredo TOTP). Cada valor tem IV único e
   guarda a versão da chave (`keyVersion`) para permitir **rotação**: subir a
   chave nova, re-criptografar em background, aposentar a antiga.
   Procedimento em `09-operacao.md` § 6. Perder a chave = perder esses
-  segredos (reconectar bancos/refazer 2FA); guardar cópia fora da VPS.
+  segredos (refazer 2FA); guardar cópia fora da VPS.
 - **Rotação de `SESSION_SECRET`/revogação de todas as `Session`**: documentada
   como resposta a incidente.
 - **Backup do banco** criptografado com **chave pública (age)** antes de sair
@@ -246,9 +211,8 @@ Idêntico ao `pdv-web`:
   offline). Quem invade a VPS não lê os backups. As credenciais de upload são
   **só de escrita** e a retenção é do **lifecycle do bucket**, para que a VPS
   comprometida também não consiga apagar os backups (`09-operacao.md` § 4).
-- Logs **nunca** contêm senha, token de sessão, corpo de login, `itemId` do
-  Pluggy, resposta do Pluggy com dado de conta, ou texto de transação em
-  nível `info`. Mascarar explicitamente no logger (redaction), sem confiar em
+- Logs **nunca** contêm senha, token de sessão, corpo de login, código TOTP
+  ou descrição de compra em nível `info`. Mascarar explicitamente no logger (redaction), sem confiar em
   "não vou logar isso".
 
 ## 11. Scan de dependências e superfície
@@ -286,43 +250,16 @@ rigor do § 1.
   mensagem de conta (03) só sai do app quando o User toca em "WhatsApp" ou
   "Copiar"; nenhum número é guardado, o texto nunca vai para log e o envio
   não é registrado.
-- **Pix é dado de terceiros**: traz nome do favorecido/pagador. Fica só na
-  área Movimentações (extrato e a lista de Pix por favorecido do benefício,
-  telas de consulta do próprio User) — não entra em relatório do cartão,
-  insight, log, prompt da IA nem export por padrão do assistente. Quem não quer nem armazenar isso pode
-  desligar a sincronização de conta corrente e ficar só com cartão.
-- **Minimização com fornecedores**: Pluggy recebe o necessário para a conexão
-  (feita pelo próprio titular); Claude recebe o mínimo (`10-ia.md`).
+- **Sem fornecedor de dado**: nenhum dado sai do servidor (sem banco, sem
+  IA), fora o e-mail de redefinir senha.
 - **Exportar** (CSV/JSON) e **excluir conta** disponíveis ao próprio User,
-  com reautenticação. Excluir: revoga Items no Pluggy, apaga todas as linhas
+  com reautenticação. Excluir: apaga todas as linhas
   do User (cascata) e invalida sessões. Backups antigos podem reter o dado até
   a rotação da retenção (7 diários + 4 semanais) — documentar isso ao User.
 - **Sem analytics de terceiros** nem pixel de rastreio. Sem venda ou
   compartilhamento de dado.
 - Registro de acesso a ação sensível (login, reautenticação, exportar,
-  conectar/desconectar) em log estruturado, sem conteúdo financeiro.
-
-## 14. Integração bancária
-
-- **Somente leitura**: nenhuma chamada de escrita/iniciação de pagamento no
-  `PluggyClient`. Isso é regra de code review.
-- Credencial de banco **nunca** toca nossa API: só o widget do Pluggy.
-- `PLUGGY_CLIENT_SECRET` só no servidor. Connect token de vida curta e
-  atrelado ao `clientUserId` do User que o pediu (exige reautenticação).
-- `itemId` informado pelo front é **verificado** no Pluggy e conferido como
-  pertencente àquele User antes de gravar (impede vincular item alheio).
-- Webhook autenticado por segredo em tempo constante e tratado só como aviso
-  (`07-integracao-bancaria.md`).
-- Item expirado/revogado nunca deixa de aparecer: falha visível, não
-  silenciosa.
-
-## 15. IA
-
-- Chave só no servidor; chamada com timeout e orçamento de tokens.
-- Dado do banco entra no prompt como **dado delimitado**; ferramentas
-  somente-leitura escopadas ao User; saída validada por schema e renderizada
-  como texto (`10-ia.md`).
-- Nenhuma ação destrutiva ou financeira executada pelo modelo.
+  excluir conta) em log estruturado, sem conteúdo financeiro.
 
 ## O que fica fora de escopo por ora (e por quê)
 

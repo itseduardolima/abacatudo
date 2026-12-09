@@ -21,12 +21,16 @@ overrides:
   qs: '>=6.16.1'
   postcss-selector-parser: '>=6.1.5'
   js-yaml: '>=5.4.1'
-  glob: '>=14.0.2'
+  glob: '>=14.0.6'
   postcss: '>=8.5.23'
   deepmerge-ts: '>=8.0.0'
   sharp: '>=0.35.5'
   source-map-js: '>=1.2.2'
   handlebars: '>=4.7.10'
+  cross-spawn: '^7.1.1'
+  effect: '^3.22.1'
+  'minimatch@>=11.0.0 <11.0.8': '^11.0.8'
+  'ws@>=7.0.0 <7.5.14': '^7.5.14'
 # Sem versão corrigida publicada no npm (braces 3.0.3 é a última; o aviso pede >=3.0.4). Só entra por ferramenta
 # de desenvolvimento do apps/web (tailwindcss, eslint-config-next), nunca roda em produção. Remover quando sair
 # uma versão corrigida (08-seguranca § 11).

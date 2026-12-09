@@ -18,11 +18,9 @@
 		-Server
 	}
 
-	# Webhook do Pluggy é a única rota /api pública sem cookie de sessão
-	# (autenticada por segredo, ver 07-integracao-bancaria § Webhooks).
 	handle_path /api/* {
 		request_body {
-			max_size 6MB
+			max_size 1MB
 		}
 		reverse_proxy api:3001
 	}

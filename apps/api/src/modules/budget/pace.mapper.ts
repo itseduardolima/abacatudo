@@ -21,21 +21,7 @@ export function computePace(input: {
   capCents: number
   spentCents: number
   cardsMineCents: number
-}): Omit<
-  BudgetPace,
-  | 'firstHalfSpentCents'
-  | 'currentHalf'
-  | 'currentHalfRemainingCents'
-  | 'firstHalfCapCents'
-  | 'advancePaidCents'
-  | 'grossSpentCents'
-  | 'paidFixedCents'
-  | 'toPayCents'
-  | 'firstHalfRemainingCents'
-  | 'secondHalfCapCents'
-  | 'secondHalfSpentCents'
-  | 'secondHalfRemainingCents'
-> {
+}): Omit<BudgetPace, 'fixedExpensesCents' | 'toPayCents'> {
   const daysInMonth = daysInMonthFor(input.monthKeyValue)
 
   let daysElapsed: number
