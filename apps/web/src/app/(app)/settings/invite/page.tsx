@@ -28,8 +28,8 @@ export default function InvitePage() {
       {!isLoading && isAdmin && (
         <>
           <p className="text-sm text-text">
-            O link vale por 72 horas e só pode ser usado uma vez. Gerar um novo invalida o anterior. Quem aceitar
-            conecta as próprias contas pelo Meu Pluggy e não vê os seus dados.
+            O link vale por 72 horas e só pode ser usado uma vez. Gerar um novo invalida o anterior. Quem aceitar ganha
+            uma conta separada e não vê os seus dados.
           </p>
           {ruleError && <InlineAlert>{ruleError}</InlineAlert>}
           <Button onClick={() => void onCreate()} state={isCreating ? 'loading' : 'idle'} className="w-full">

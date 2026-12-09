@@ -41,7 +41,7 @@ a ser digitado: total da fatura por cartão e mês + o que **não é meu**
       banco com o papel `gastos` (sem usuário = 0 linhas, escrita com `userId` alheio recusada)
 - [x] Web: Início (meu, sobra, ritmo, falta pagar, faturas, por pessoa)
 - [x] Web: `/charges` (lista do mês, anotar com divisão, enviar contas)
-- [ ] Web: Cartões sem fechamento/vencimento; Configurações sem categorias
+- [x] Web: Cartões sem fechamento/vencimento; Configurações sem categorias
 - [ ] Web: apagar transações, relatórios, movimentações, conectar banco
 - [ ] Limpeza: variáveis `PLUGGY_*`/`GROQ_*`/`AI_*` do `.env.example`,
       `env.ts`, `deploy-check.sh`, compose e CI; dependências sem uso; CSP sem
