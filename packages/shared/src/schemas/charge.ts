@@ -46,5 +46,17 @@ export const chargeSchema = z
   .strict()
 export type Charge = z.infer<typeof chargeSchema>
 
-export const chargesResponseSchema = z.object({ month: monthKeySchema, charges: z.array(chargeSchema) }).strict()
+export const chargesQuerySchema = z
+  .object({
+    month: monthKeySchema.optional(),
+    accountId: idSchema.optional(),
+    personId: idSchema.optional(),
+    q: z.string().trim().max(80).optional(),
+  })
+  .strict()
+export type ChargesQuery = z.infer<typeof chargesQuerySchema>
+
+export const chargesResponseSchema = z
+  .object({ month: monthKeySchema, charges: z.array(chargeSchema), totalCents: centsSchema })
+  .strict()
 export type ChargesResponse = z.infer<typeof chargesResponseSchema>
