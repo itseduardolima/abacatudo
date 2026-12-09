@@ -12,15 +12,12 @@ const baseSchema = z.object({
   SESSION_IDLE_DAYS: z.coerce.number().int().positive().default(30),
   DATA_ENCRYPTION_KEY: z.string().optional(),
   RATE_LIMIT_ENABLED: z.enum(['true', 'false']).default('true'),
-  // Opcionais: sem eles, o PluggyClient recusa chamadas com PLUGGY_NOT_CONFIGURED em vez de travar o boot.
-  PLUGGY_CLIENT_ID: z.string().optional(),
-  PLUGGY_CLIENT_SECRET: z.string().optional(),
   // Base do link de "esqueci minha senha" (WEB_ORIGIN já é setada pelo docker-compose.yml em produção).
   // Sem ela, cai no dev local (Next.js na 3000).
   WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
   // 'log' (padrão) só escreve o e-mail no console — sem credencial nenhuma, serve pra dev/teste ver o
   // link de reset. 'smtp' exige MAIL_HOST/MAIL_AUTH_USER/MAIL_AUTH_PASS de verdade (MailService valida na
-  // hora de montar o transporte, não aqui — mesmo padrão do PluggyClient).
+  // hora de montar o transporte, não aqui).
   MAIL_TRANSPORT: z.enum(['log', 'smtp']).default('log'),
   MAIL_HOST: z.string().optional(),
   MAIL_PORT: z.coerce.number().int().positive().optional(),
@@ -28,11 +25,6 @@ const baseSchema = z.object({
   MAIL_AUTH_USER: z.string().optional(),
   MAIL_AUTH_PASS: z.string().optional(),
   MAIL_FROM: z.string().optional(),
-  // Sem ela, o GroqClient recusa chamadas (categorização cai para regras, o app funciona inteiro — 10-ia
-  // § "recurso desligável"). Groq: camada gratuita, formato compatível com OpenAI.
-  GROQ_API_KEY: z.string().optional(),
-  AI_MODEL: z.string().default('openai/gpt-oss-20b'),
-  AI_MONTHLY_TOKEN_BUDGET: z.coerce.number().int().positive().default(200_000),
 })
 
 export const envSchema = baseSchema.superRefine((env, ctx) => {

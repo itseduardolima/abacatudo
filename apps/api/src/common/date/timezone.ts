@@ -52,45 +52,16 @@ export function dayOfMonth(date: Date): number {
   return zonedParts(date).day
 }
 
-// Sem hardcodar o offset: descobre o offset real comparando o instante "chutado" com o que ele parece no fuso.
-function zonedTimeToUtc(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): Date {
-  const guess = new Date(Date.UTC(year, month - 1, day, hour, minute, second))
-  const seenInZone = zonedParts(guess)
-  const seenAsUtc = Date.UTC(
-    seenInZone.year,
-    seenInZone.month - 1,
-    seenInZone.day,
-    seenInZone.hour,
-    seenInZone.minute,
-    seenInZone.second,
-  )
-  const offsetMinutes = (seenAsUtc - guess.getTime()) / 60_000
-  return new Date(guess.getTime() - offsetMinutes * 60_000)
-}
+const MONTH_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
-// Fim exclusivo: usar em `occurredAt >= start AND occurredAt < end`.
-export function monthRange(monthKeyValue: string): { start: Date; end: Date } {
-  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthKeyValue)
-  if (!match) throw new Error(`monthKey inválido (esperado AAAA-MM): "${monthKeyValue}"`)
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const start = zonedTimeToUtc(year, month, 1)
-  const end = month === 12 ? zonedTimeToUtc(year + 1, 1, 1) : zonedTimeToUtc(year, month + 1, 1)
-  return { start, end }
-}
-
-// Resolve o `month` de query string (ou o mês atual) pro range usado nos filtros — mesma validação que
-// Transaction/Movement precisavam repetir.
-export function resolveMonthRange(month?: string): { start: Date; end: Date } {
+export function resolveMonthKey(month?: string): string {
   const key = month ?? monthKey(new Date())
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)) {
+  if (!MONTH_KEY_PATTERN.test(key)) {
     throw new DomainError('INVALID_MONTH', 'Mês inválido (esperado AAAA-MM).', 400)
   }
-  return monthRange(key)
+  return key
 }
 
-// Desloca um monthKey por `delta` meses (negativo = passado) — usado pra janela "mês anterior" / "média
-// dos 3 meses anteriores" dos relatórios (03-regras-negocio § Relatórios e insights).
 export function shiftMonthKey(monthKeyValue: string, delta: number): string {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthKeyValue)
   if (!match) throw new Error(`monthKey inválido (esperado AAAA-MM): "${monthKeyValue}"`)
@@ -100,120 +71,4 @@ export function shiftMonthKey(monthKeyValue: string, delta: number): string {
   const newYear = Math.floor(total / 12)
   const newMonth = (total % 12) + 1
   return `${newYear}-${pad(newMonth)}`
-}
-
-// Data pura ("2026-09-21", sem hora — o Pluggy manda assim às vezes, e é o que um `<input type="date">`
-// de lançamento manual também dá) vira meio-dia UTC, pra nunca cruzar dia ao converter para
-// America/Manaus (UTC-4) nas contas de mês/dia do produto.
-export function dayFromDateString(date: string): Date {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00.000Z`) : new Date(date)
-}
-
-export const PENDING_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000
-
-// Início do dia do último fechamento (dia `closingDay`, já ocorrido hoje ou antes), à meia-noite de Brasília
-// (UTC-3, sem horário de verão): os bancos fecham a fatura pelo dia de Brasília, e a data que o banco manda
-// para uma compra costuma vir 00:00 de Brasília, que em Manaus seria 23:00 do dia anterior. Como
-// no Nubank e no "melhor dia de compra" dos bancos, a compra feita no dia do fechamento já vai pra fatura
-// seguinte. O que for lançado a partir daqui pertence à fatura aberta. Dia > fim do mês cai no último dia.
-export function lastClosingCutoff(closingDay: number, now: Date = new Date(), beforeDue?: ClosingBeforeDue): Date {
-  if (beforeDue)
-    return closingCutoffsAround(closingDay, now, beforeDue)
-      .filter((cutoff) => cutoff <= now)
-      .at(-1) as Date
-  const { year, month, day } = zonedParts(now)
-  const closingIn = (y: number, m: number) => Math.min(closingDay, new Date(Date.UTC(y, m, 0)).getUTCDate())
-  const [y, m] = closingIn(year, month) <= day ? [year, month] : month === 1 ? [year - 1, 12] : [year, month - 1]
-  return new Date(Date.UTC(y, m - 1, closingIn(y, m), 3))
-}
-
-const CLOSING_SHIFT_MAX_MS = 3 * 86_400_000
-const BRASILIA_OFFSET_MS = 3 * 3_600_000
-const DAY_MS = 86_400_000
-
-export function brasiliaDayStart(date: Date): Date {
-  const brasilia = new Date(date.getTime() - BRASILIA_OFFSET_MS)
-  return new Date(Date.UTC(brasilia.getUTCFullYear(), brasilia.getUTCMonth(), brasilia.getUTCDate(), 3))
-}
-
-export function resolveLastClosingCutoff(
-  closingDay: number,
-  latestBilledPurchaseAt: Date | null,
-  now: Date = new Date(),
-  beforeDue?: ClosingBeforeDue,
-): Date {
-  const nominal = lastClosingCutoff(closingDay, now, beforeDue)
-  if (!latestBilledPurchaseAt) return nominal
-  const observed = new Date(brasiliaDayStart(latestBilledPurchaseAt).getTime() + DAY_MS)
-  const shift = nominal.getTime() - observed.getTime()
-  return shift >= 0 && shift <= CLOSING_SHIFT_MAX_MS ? observed : nominal
-}
-
-export function nextClosingCutoff(closingDay: number, now: Date = new Date(), beforeDue?: ClosingBeforeDue): Date {
-  if (beforeDue) return closingCutoffsAround(closingDay, now, beforeDue).find((cutoff) => cutoff > now) as Date
-  return lastClosingCutoff(closingDay, new Date(lastClosingCutoff(closingDay, now).getTime() + 32 * 86_400_000))
-}
-
-export interface ClosingBeforeDue {
-  dueDay: number
-  offsetDays: number
-}
-
-export function closingBeforeDue(account: {
-  dueDay?: number | null
-  closingOffsetDays?: number | null
-}): ClosingBeforeDue | undefined {
-  return account.dueDay != null && account.closingOffsetDays != null
-    ? { dueDay: account.dueDay, offsetDays: account.closingOffsetDays }
-    : undefined
-}
-
-function closingCutoffsAround(closingDay: number, now: Date, beforeDue: ClosingBeforeDue): Date[] {
-  const current = monthKey(now)
-  return [-1, 0, 1, 2].map((delta) => closingCutoffInMonth(closingDay, shiftMonthKey(current, delta), beforeDue))
-}
-
-export function closingCutoffInMonth(closingDay: number, monthKeyValue: string, beforeDue?: ClosingBeforeDue): Date {
-  const [year, month] = monthKeyValue.split('-').map(Number) as [number, number]
-  if (beforeDue) {
-    const [dueYear, dueMonth] = shiftMonthKey(monthKeyValue, 1).split('-').map(Number) as [number, number]
-    const dueLastDay = new Date(Date.UTC(dueYear, dueMonth, 0)).getUTCDate()
-    const due = Date.UTC(dueYear, dueMonth - 1, Math.min(beforeDue.dueDay, dueLastDay), 3)
-    return new Date(due - beforeDue.offsetDays * DAY_MS)
-  }
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  return new Date(Date.UTC(year, month - 1, Math.min(closingDay, lastDay), 3))
-}
-
-export function closedCycleRange(
-  closingDay: number,
-  monthKeyValue: string,
-  beforeDue?: ClosingBeforeDue,
-): { start: Date; end: Date } {
-  return {
-    start: closingCutoffInMonth(closingDay, shiftMonthKey(monthKeyValue, -1), beforeDue),
-    end: closingCutoffInMonth(closingDay, monthKeyValue, beforeDue),
-  }
-}
-
-// Quinzena do mês: 1ª = dia 1–15, 2ª = dia 16 até o fim (fim exclusivo, America/Manaus).
-export function halfMonthRange(monthKeyValue: string, half: 1 | 2): { start: Date; end: Date } {
-  const { start, end } = monthRange(monthKeyValue)
-  const [year, month] = monthKeyValue.split('-').map(Number) as [number, number]
-  const middle = zonedTimeToUtc(year, month, 16)
-  return half === 1 ? { start, end: middle } : { start: middle, end }
-}
-
-export const BENEFIT_DEPOSIT_DAY = 30
-
-// Período da conta de benefício: o dinheiro do mês entra no dia 30 do mês anterior, então o "mês" vai do dia 30
-// do anterior (inclusive) até o dia 30 do próprio mês (exclusive). Dia 30 em mês curto cai no último dia.
-export function benefitPeriodRange(monthKeyValue: string): { start: Date; end: Date } {
-  const [year, month] = monthKeyValue.split('-').map(Number) as [number, number]
-  const depositDayIn = (y: number, m: number) => Math.min(BENEFIT_DEPOSIT_DAY, new Date(Date.UTC(y, m, 0)).getUTCDate())
-  const [prevYear, prevMonth] = month === 1 ? [year - 1, 12] : [year, month - 1]
-  return {
-    start: zonedTimeToUtc(prevYear, prevMonth, depositDayIn(prevYear, prevMonth)),
-    end: zonedTimeToUtc(year, month, depositDayIn(year, month)),
-  }
 }
