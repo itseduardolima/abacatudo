@@ -45,7 +45,7 @@ a ser digitado: total da fatura por cartão e mês + o que **não é meu**
 - [x] Cartão na anotação: spec 03 (feito), API (`Charge.accountId`
       obrigatório, Meu por cartão no resumo do mês), web (escolher cartão,
       mostrar na lista e Meu por fatura na Início)
-- [ ] Web: apagar transações, relatórios, movimentações, conectar banco
+- [x] Web: apagar transações, relatórios, movimentações, conectar banco
 - [ ] Limpeza: variáveis `PLUGGY_*`/`GROQ_*`/`AI_*` do `.env.example`,
       `env.ts`, `deploy-check.sh`, compose e CI; dependências sem uso; CSP sem
       o domínio do Pluggy
