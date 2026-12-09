@@ -3,14 +3,15 @@ import type { Charge, ChargesResponse } from '@gastos/shared'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { ChargeService } from './charge.service'
 import { ChargeInputDto } from './dto/charge-input.dto'
+import { ChargesQueryDto } from './dto/charges-query.dto'
 
 @Controller('charges')
 export class ChargeController {
   constructor(private readonly charges: ChargeService) {}
 
   @Get()
-  list(@CurrentUser() userId: string, @Query('month') month?: string): Promise<ChargesResponse> {
-    return this.charges.list(userId, month)
+  list(@CurrentUser() userId: string, @Query() query: ChargesQueryDto): Promise<ChargesResponse> {
+    return this.charges.list(userId, query)
   }
 
   @Post()

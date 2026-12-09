@@ -1,11 +1,17 @@
 import { Injectable } from '@nestjs/common'
-import { MAX_INSTALLMENTS, type Charge, type ChargeInput, type ChargesResponse } from '@gastos/shared'
+import {
+  MAX_INSTALLMENTS,
+  type Charge,
+  type ChargeInput,
+  type ChargesQuery,
+  type ChargesResponse,
+} from '@gastos/shared'
 import { resolveMonthKey } from '../../common/date/timezone'
 import { DomainError, NotFoundError } from '../../common/errors/domain.error'
 import { AccountRepository } from '../account/account.repository'
 import { PersonRepository } from '../person/person.repository'
 import { splitEqually } from '../split/split-equally'
-import { earliestFirstMonthFor, firstMonthFor, installmentNumberIn } from './charge.mapper'
+import { earliestFirstMonthFor, filterCharges, firstMonthFor, installmentNumberIn } from './charge.mapper'
 import { ChargeRepository, type ChargeData, type ChargeWithSplits } from './charge.repository'
 
 const NOT_FOUND = () => new NotFoundError('CHARGE_NOT_FOUND', 'Anotação não encontrada.')
@@ -23,10 +29,11 @@ export class ChargeService {
     private readonly accounts: AccountRepository,
   ) {}
 
-  async list(userId: string, month?: string): Promise<ChargesResponse> {
-    const key = resolveMonthKey(month)
+  async list(userId: string, query: ChargesQuery = {}): Promise<ChargesResponse> {
+    const key = resolveMonthKey(query.month)
     const items = await this.findInMonth(userId, key)
-    return { month: key, charges: items.map(toDto) }
+    const { charges, totalCents } = filterCharges(items.map(toDto), query)
+    return { month: key, charges, totalCents }
   }
 
   async findInMonth(userId: string, month: string): Promise<ChargeInMonth[]> {

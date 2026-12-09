@@ -1,4 +1,4 @@
-import { earliestFirstMonthFor, firstMonthFor, installmentNumberIn } from './charge.mapper'
+import { earliestFirstMonthFor, filterCharges, firstMonthFor, installmentNumberIn } from './charge.mapper'
 
 describe('installmentNumberIn', () => {
   it('numera a parcela do mês, virando o ano', () => {
@@ -21,5 +21,58 @@ describe('firstMonthFor / earliestFirstMonthFor', () => {
 
   it('a compra mais antiga que ainda pode aparecer no mês', () => {
     expect(earliestFirstMonthFor('2026-12', 48)).toBe('2023-01')
+  })
+})
+
+describe('filterCharges', () => {
+  const ana = { personId: 'p-ana', personName: 'Ana', isSelf: false }
+  const bia = { personId: 'p-bia', personName: 'Bia', isSelf: false }
+  const me = { personId: 'p-self', personName: 'Eu', isSelf: true }
+  const charges = [
+    {
+      id: 'fone',
+      accountId: 'acc-nu',
+      accountName: 'Nubank',
+      description: 'Fone de ouvido',
+      amountCents: 120000,
+      splits: [{ ...ana, amountCents: 120000 }],
+    },
+    {
+      id: 'jantar',
+      accountId: 'acc-pp',
+      accountName: 'PicPay',
+      description: 'Jantar',
+      amountCents: 9000,
+      splits: [
+        { ...me, amountCents: 3000 },
+        { ...ana, amountCents: 3000 },
+        { ...bia, amountCents: 3000 },
+      ],
+    },
+  ]
+  const run = (filter: Parameters<typeof filterCharges>[1]) => {
+    const result = filterCharges(charges, filter)
+    return [result.charges.map((charge) => charge.id), result.totalCents]
+  }
+
+  it('sem filtro: tudo, e o total é o Não é meu (sem a fatia do Eu)', () => {
+    expect(run({})).toEqual([['fone', 'jantar'], 126000])
+  })
+
+  it('cartão: só as anotações dele e o Não é meu delas', () => {
+    expect(run({ accountId: 'acc-pp' })).toEqual([['jantar'], 6000])
+  })
+
+  it('pessoa: as anotações em que ela está e só as fatias dela', () => {
+    expect(run({ personId: 'p-ana' })).toEqual([['fone', 'jantar'], 123000])
+    expect(run({ personId: 'p-bia', accountId: 'acc-nu' })).toEqual([[], 0])
+  })
+
+  it('busca sem acento, por pessoa e por valor em vários formatos', () => {
+    expect(run({ q: 'OUVIDO' })).toEqual([['fone'], 120000])
+    expect(run({ q: 'bia' })).toEqual([['jantar'], 6000])
+    expect(run({ q: '1.200' })).toEqual([['fone'], 120000])
+    expect(run({ q: 'R$ 1200,00' })).toEqual([['fone'], 120000])
+    expect(run({ q: '30,00' })).toEqual([['jantar'], 6000])
   })
 })

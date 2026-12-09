@@ -172,7 +172,7 @@ describe('ChargeService.list', () => {
       charge({ id: 'ch-2', installmentTotal: 1, firstMonth: '2026-11' }),
     ])
 
-    const result = await service.list('user-1', '2026-12')
+    const result = await service.list('user-1', { month: '2026-12' })
 
     expect(repo.findStartedBetween).toHaveBeenCalledWith('user-1', '2023-01', '2026-12')
     expect(result.charges.map((item) => [item.id, item.installmentNumber])).toEqual([['ch-1', 3]])
