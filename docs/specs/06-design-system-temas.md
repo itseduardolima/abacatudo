@@ -45,13 +45,15 @@ dele valem o visual e os componentes. As telas atuais (decisão de
 2026-12-09):
 
 1. **Início**: seletor de mês; card escuro (`inverse`) com o **"Meu"** em
-   display lima, teto, sobra e ritmo; "Falta pagar"; faturas do mês (um cartão
-   por linha, total digitado, "paga"; tocar abre o sheet para digitar o total
-   e marcar paga); total de cada pessoa.
-2. **Não é meu** (`/charges`): seletor de mês, lista das anotações do mês com
-   a pessoa (ou as pessoas da divisão) e a parcela `n/N`; "Anotar" abre o
-   bottom sheet (descrição, valor, parcelas, qual parcela, pessoas, dividir);
-   "Enviar contas" abre as mensagens por pessoa (WhatsApp ou copiar).
+   display lima, teto e sobra (sem ritmo nem valor por dia); "Falta pagar";
+   faturas do mês (um cartão por linha, total digitado, Meu do cartão quando
+   há anotação nele, "paga"; tocar abre o sheet para digitar o total e marcar
+   paga); gastos fixos. O total por pessoa fica só no "Não é meu".
+2. **Não é meu** (`/charges`): seletor de mês, total do mês (ou filtrado, vindo
+   da API), busca e filtros de cartão e pessoa, lista das anotações com o
+   cartão, as pessoas e a parcela `n/N`; "Anotar" abre o bottom sheet (cartão,
+   descrição, valor, parcelas, qual parcela, pessoas, dividir); "Enviar
+   contas" abre as mensagens por pessoa (WhatsApp ou copiar).
 3. **Cartões**: criar, renomear, escolher logo, arquivar.
 4. **Configurações**: pessoas, renda, gastos fixos,
    perfil, segurança (2FA, sessões), convite, ocultar valores.

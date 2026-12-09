@@ -71,7 +71,7 @@ na verdade, "atualizar o spec" (avisar o usuário).
   terceiros; o texto da conta vai pelo WhatsApp na mão, sem telefone guardado.
   Vale a invariante `Fatura = Meu + Não é meu`. (spec 03)
 - **Orçamento**: teto = renda; gasto = meu + gastos fixos; sobra = teto −
-  gasto; falta pagar = faturas não pagas + fixos não pagos no mês. Sem
+  gasto; falta pagar = Meu das faturas não pagas + fixos não pagos no mês. Sem
   benefício e sem quinzenas. (spec 03 § Orçamento mensal)
 - **Segredo/token só criptografado em repouso ou fora do banco; nunca em
   log, nunca no browser.** `DATA_ENCRYPTION_KEY` (AES-256-GCM) para o que

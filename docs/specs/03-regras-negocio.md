@@ -116,6 +116,18 @@ manual (§ Mensagem de conta).
 - Na edição, o cartão arquivado que já era o da anotação continua aceito
   (corrigir uma anotação antiga não exige restaurar o cartão).
 
+### Busca e filtros na lista do mês
+
+- A lista do "Não é meu" de um mês pode ser filtrada por **cartão**, por
+  **pessoa** e por **busca** (texto livre). Os três se combinam (E).
+- A busca ignora maiúsculas, acentos, `R$`, pontos e espaços, e procura na
+  descrição, no nome do cartão, nos nomes das pessoas e nos valores (da
+  parcela e de cada fatia, no formato `1.200,00`).
+- Quem filtra é a API, que devolve as anotações que passam e o **total
+  filtrado**: a soma das fatias de Person não-self dessas anotações. Com
+  filtro de pessoa, só as fatias dela entram (é quanto ela deve no recorte).
+  Sem filtro, o total filtrado é igual ao Não é meu do mês.
+
 ## A conta do mês
 
 Tudo calculado no backend, em centavos, com teste:
@@ -172,8 +184,10 @@ sobra = teto − gasto
 - **Gasto fixo pago**: o User marca cada gasto fixo como pago **no mês**
   (`FixedExpensePayment`: um por gasto fixo e mês). Vale só aquele mês; no
   seguinte volta a pendente. Marcar não muda gasto, teto nem sobra.
-- **Falta pagar** = faturas do mês sem `paidAt` + gastos fixos ativos não
-  pagos no mês.
+- **Falta pagar** = Meu dos cartões cuja fatura do mês está sem `paidAt`
+  (total − Não é meu do cartão, nunca abaixo de zero) + gastos fixos ativos
+  não pagos no mês. O que é de outras pessoas não entra: a cobrança delas é só
+  a mensagem.
 - Sem envelopes, alertas, meta de poupança, benefício ou quinzenas.
 
 ## Exportação e privacidade
