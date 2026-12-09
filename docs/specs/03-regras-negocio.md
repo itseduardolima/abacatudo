@@ -72,8 +72,8 @@ benefício (VR/VA), divisão por quinzena, fechamento e vencimento de cartão.
 - Um cartão é só **nome** e **logo** opcional (entre os servidos em
   `brand/bancos/`). Sem tipo, limite, fechamento ou vencimento.
 - O User cria, renomeia e arquiva. Cartão arquivado some das escolhas e dos
-  meses em que não tem fatura digitada; nos meses em que tem, continua
-  aparecendo e somando (o histórico não muda ao arquivar).
+  meses em que não tem fatura digitada nem anotação; nos meses em que tem,
+  continua aparecendo e somando (o histórico não muda ao arquivar).
 
 ## Fatura do mês (Invoice)
 
@@ -93,7 +93,8 @@ Decisão de produto: **o sistema não controla dívida da família.** Não exist
 terceiros. O gasto deles é **subtraído** da fatura; a cobrança é só a mensagem
 manual (§ Mensagem de conta).
 
-- Uma anotação (`Charge`) tem: **descrição**, **valor da parcela**
+- Uma anotação (`Charge`) tem: **cartão** (obrigatório, do próprio User e
+  ativo), **descrição**, **valor da parcela**
   (`amountCents` > 0, a compra inteira naquela parcela, incluindo a minha parte
   se houver), **número de parcelas** (1 a 48, padrão 1) e **mês da 1ª
   parcela** (`firstMonth`).
@@ -111,9 +112,9 @@ manual (§ Mensagem de conta).
   - Pelo menos uma fatia tem que ser de Person que **não é self** (o que é só
     meu já está no total da fatura). Person arquivada não pode ser escolhida.
 - O User edita ou apaga a anotação; editar reescreve a compra inteira (todas
-  as parcelas).
-- A anotação não pertence a cartão: o "Meu" é calculado sobre a soma das
-  faturas do mês.
+  as parcelas). Todas as parcelas ficam no mesmo cartão.
+- Na edição, o cartão arquivado que já era o da anotação continua aceito
+  (corrigir uma anotação antiga não exige restaurar o cartão).
 
 ## A conta do mês
 
@@ -124,6 +125,10 @@ Fatura do mês   = soma de totalCents das faturas do mês (ativos + arquivados c
 Não é meu       = soma das fatias de Person não-self das anotações do mês
 Meu             = Fatura do mês − Não é meu
 ```
+
+- **Por cartão**: Meu do cartão = total da fatura do cartão − Não é meu
+  anotado nele. A soma do Meu de todos os cartões do mês é igual ao Meu do
+  mês.
 
 - Invariante testada: `Fatura = Meu + Não é meu`, centavo a centavo.
 - "Meu" pode ficar negativo se o User anotou compras sem digitar o total da
