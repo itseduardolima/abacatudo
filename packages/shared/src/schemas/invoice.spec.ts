@@ -6,7 +6,9 @@ describe('monthSummarySchema', () => {
   it('aceita a forma completa', () => {
     const summary = {
       month: '2026-12',
-      invoices: [{ accountId: id, accountName: 'Nubank', bankLogo: 'nubank', totalCents: 1000, paidAt: null }],
+      invoices: [
+        { accountId: id, accountName: 'Nubank', bankLogo: 'nubank', archived: false, totalCents: 1000, paidAt: null },
+      ],
       totalCents: 1000,
       notMineCents: 300,
       mineCents: 700,

@@ -7,6 +7,7 @@ export const invoiceSchema = z
     accountId: idSchema,
     accountName: z.string(),
     bankLogo: bankLogoSchema.nullable(),
+    archived: z.boolean(),
     totalCents: centsSchema,
     paidAt: z.string().datetime().nullable(),
   })

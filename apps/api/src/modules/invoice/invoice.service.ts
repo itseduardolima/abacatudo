@@ -74,6 +74,7 @@ function toDto(account: Account, row: InvoiceRow | undefined): Invoice {
     accountId: account.id,
     accountName: account.name,
     bankLogo: account.bankLogo as Invoice['bankLogo'],
+    archived: account.archivedAt !== null,
     totalCents: row?.totalCents ?? 0,
     paidAt: row?.paidAt?.toISOString() ?? null,
   }

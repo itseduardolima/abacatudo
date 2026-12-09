@@ -86,7 +86,10 @@ describe('InvoiceService.getMonth com cartão arquivado', () => {
 
     const past = await service.getMonth('user-1', '2026-11')
     expect(accounts.findMany).toHaveBeenCalledWith('user-1', true)
-    expect(past.invoices.map((item) => item.accountName)).toEqual(['Nubank', 'BB'])
+    expect(past.invoices.map((item) => [item.accountName, item.archived])).toEqual([
+      ['Nubank', false],
+      ['BB', true],
+    ])
     expect(past.totalCents).toBe(5000)
 
     const current = await service.getMonth('user-1', '2026-12')
@@ -106,6 +109,7 @@ describe('InvoiceService.update', () => {
       accountId: 'acc-nu',
       accountName: 'Nubank',
       bankLogo: null,
+      archived: false,
       totalCents: 12345,
       paidAt: null,
     })

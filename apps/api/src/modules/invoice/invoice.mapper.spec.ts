@@ -2,7 +2,7 @@ import type { Invoice } from '@gastos/shared'
 import { buildStatements, computeMonth, formatBrl, type MonthCharge } from './invoice.mapper'
 
 function invoice(totalCents: number, paidAt: string | null = null): Invoice {
-  return { accountId: 'a', accountName: 'Nubank', bankLogo: null, totalCents, paidAt }
+  return { accountId: 'a', accountName: 'Nubank', bankLogo: null, archived: false, totalCents, paidAt }
 }
 
 const ana = { personId: 'p-ana', personName: 'Ana', isSelf: false }
