@@ -67,12 +67,13 @@ describe('ChargeSheet', () => {
     mountSheet(
       {},
       {
-        fieldErrors: { amount: 'Informe um valor maior que zero.' },
-        error: 'Escolha pelo menos uma pessoa além de você.',
+        fieldErrors: { amount: 'Informe um valor maior que zero.', personIds: 'Escolha de quem é a compra.' },
+        error: 'Não foi possível salvar.',
       },
     )
     cy.contains('Informe um valor maior que zero.').should('be.visible')
-    cy.get('[role="alert"]').should('contain.text', 'Escolha pelo menos uma pessoa além de você.')
+    cy.contains('Escolha de quem é a compra.').scrollIntoView().should('be.visible')
+    cy.get('[role="alert"]').should('contain.text', 'Não foi possível salvar.')
   })
 
   it('editando, a lixeira no topo pede confirmação', () => {

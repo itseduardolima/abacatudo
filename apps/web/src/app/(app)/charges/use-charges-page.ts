@@ -27,7 +27,14 @@ const FIELD_BY_API_KEY = {
   amountCents: 'amount',
   installmentTotal: 'installmentTotal',
   installmentNumber: 'installmentNumber',
+  personIds: 'personIds',
 } as const
+
+const FIELD_BY_ERROR_CODE: Record<string, keyof ChargeFieldErrors> = {
+  ACCOUNT_NOT_FOUND: 'accountId',
+  PERSON_NOT_FOUND: 'personIds',
+  CHARGE_NEEDS_OTHER_PERSON: 'personIds',
+}
 
 export function useChargesPage() {
   const { month, goToPreviousMonth, goToNextMonth } = useMonthNavigation()
@@ -72,6 +79,8 @@ export function useChargesPage() {
       const message = apiFieldErrors?.[apiKey]?.[0]
       if (message) next[field] = message
     }
+    const codeField = FIELD_BY_ERROR_CODE[caught.error.code]
+    if (codeField) next[codeField] = caught.error.message
     const unmapped = Object.entries(apiFieldErrors ?? {})
       .filter(([key]) => !(key in FIELD_BY_API_KEY))
       .map(([, messages]) => messages?.[0])
@@ -102,13 +111,15 @@ export function useChargesPage() {
     }
   }
 
-  const togglePerson = (personId: string) =>
+  const togglePerson = (personId: string) => {
+    setFieldErrors((current) => ({ ...current, personIds: undefined }))
     setForm((current) => ({
       ...current,
       personIds: current.personIds.includes(personId)
         ? current.personIds.filter((id) => id !== personId)
         : [...current.personIds, personId],
     }))
+  }
 
   const inCharge = new Set(editing?.splits.map((split) => split.personId) ?? [])
   const selectablePeople = (people.data ?? [])

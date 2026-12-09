@@ -13,7 +13,7 @@ import type { CardOption, ChargeFormValues } from '@/lib/utils/charge-form'
 import { ConfirmDeleteDialog } from './confirm-delete-dialog'
 
 export type ChargeFieldErrors = Partial<
-  Record<'accountId' | 'description' | 'amount' | 'installmentTotal' | 'installmentNumber', string>
+  Record<'accountId' | 'description' | 'amount' | 'installmentTotal' | 'installmentNumber' | 'personIds', string>
 >
 
 export function ChargeSheet({
@@ -174,6 +174,7 @@ export function ChargeSheet({
               )
             })}
           </div>
+          {fieldErrors.personIds && <p className="mt-1.5 text-xs font-medium text-danger">{fieldErrors.personIds}</p>}
         </div>
 
         {selected.length > 1 && (
