@@ -15,7 +15,39 @@ Regra de marcação: só marque `[x]` quando bater a Definition of Done de
 `docs/scrum/SPRINTS.md` (typecheck + testes + teste de isolamento com 2 Users,
 sem conta de dinheiro no frontend) — não quando o código só "existe".
 
-## Em andamento agora
+## Sem integração bancária (decisão de 2026-12-09) — em andamento
+
+O Pluggy trazia transação repetida, sync lento e dia sem dado. O produto passou
+a ser digitado: total da fatura por cartão e mês + o que **não é meu**
+(spec 00 e 03). Tudo abaixo desta seção é histórico da versão com Pluggy.
+
+- [x] Specs reescritos (00, 01, 02, 03, 04, 05, 06, 08, 09), 07 e 10 apagados,
+      `CLAUDE.md` atualizado
+- [ ] API: schema novo (`Account` só nome/logo, `Invoice`, `Charge`, `Split`
+      → `Charge`, `FixedExpensePayment` sem quinzena, `BudgetMonth` sem
+      benefício nem renda da 1ª quinzena) com migration que apaga `Transaction`,
+      `PluggyItem`, `Category`, `Rule`, `CardHolderHint`, `AiUsage` e RLS nas
+      tabelas novas
+- [ ] API: módulo `account` simplificado (criar, renomear, logo, arquivar)
+- [ ] API: módulo `invoice` (total e paga por cartão/mês, conta do mês, por
+      pessoa, mensagem de conta) com testes e isolamento com 2 Users
+- [ ] API: módulo `charge` (anotar, editar, apagar, parcelas, divisão) com
+      testes e isolamento com 2 Users
+- [ ] API: `budget` e `fixed-expense` sem quinzena e sem benefício; falta pagar
+      = faturas não pagas + fixos não pagos
+- [ ] API: apagar `banking`, `ai`, `category`, `rule`, `card-holder-hint`,
+      `insight`, `transaction`, movimentações e os schemas em `packages/shared`
+- [ ] Web: Início (meu, sobra, ritmo, falta pagar, faturas, por pessoa)
+- [ ] Web: `/charges` (lista do mês, anotar com divisão, enviar contas)
+- [ ] Web: Cartões sem fechamento/vencimento; Configurações sem categorias
+- [ ] Web: apagar transações, relatórios, movimentações, conectar banco
+- [ ] Limpeza: variáveis `PLUGGY_*`/`GROQ_*`/`AI_*` do `.env.example`,
+      `env.ts`, `deploy-check.sh`, compose e CI; dependências sem uso; CSP sem
+      o domínio do Pluggy
+- [ ] Deploy: rodar a migration na VPS (dados do Pluggy são apagados; pessoas,
+      renda e gastos fixos ficam)
+
+## Em andamento agora (histórico da versão com Pluggy)
 
 - **Sprint 0 concluída em 2026-09-21**, incluindo o **spike do Pluggy (0.6)**, fechado com dado real (spec 07).
 - **Sprint 1 concluída em 2026-09-22**: RLS (User/Session isentas, documentado), login por e-mail/senha,
