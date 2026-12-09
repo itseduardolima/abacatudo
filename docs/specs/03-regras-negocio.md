@@ -12,7 +12,7 @@ Decisão de produto (2026-12-09): **o sistema não fala com banco nenhum.** Tudo
 - o **total da fatura** de cada cartão no mês, copiado do app do banco;
 - as compras que **não são dele** (de quem usou o cartão), com a divisão
   quando a compra foi dividida;
-- **renda**, **meta de poupança** e **gastos fixos**.
+- **renda** e **gastos fixos**.
 
 Com isso o sistema mostra, por mês: quanto foi **meu** (fatura − não é meu),
 quanto **sobra** do limite, quanto **falta pagar** e quanto cada pessoa gastou,
@@ -147,13 +147,13 @@ enviado, pago ou recebido.
 ## Orçamento mensal
 
 ```
-teto  = renda − gastos fixos − meta de poupança
+teto  = renda
 gasto = Meu do mês + gastos fixos ativos
 sobra = teto − gasto
 ```
 
-- **Renda, meta de poupança e gastos fixos são informados pelo User**
-  (`BudgetMonth` por mês, `FixedExpense` recorrente até ser arquivado).
+- **Renda e gastos fixos são informados pelo User** (`BudgetMonth.incomeCents`
+  por mês, `FixedExpense` recorrente até ser arquivado). Sem meta de poupança.
 - Mês atual e o seguinte ganham `BudgetMonth` copiando o mês configurado mais
   recente; meses além disso projetam esse valor só na resposta; mês passado
   sem linha é zero. **Mês passado é imutável** (editar a renda de hoje não
@@ -165,7 +165,7 @@ sobra = teto − gasto
   seguinte volta a pendente. Marcar não muda gasto, teto nem sobra.
 - **Falta pagar** = faturas do mês sem `paidAt` + gastos fixos ativos não
   pagos no mês.
-- Sem envelopes, alertas, benefício ou quinzenas.
+- Sem envelopes, alertas, meta de poupança, benefício ou quinzenas.
 
 ## Exportação e privacidade
 

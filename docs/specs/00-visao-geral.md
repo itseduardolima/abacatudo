@@ -43,7 +43,7 @@ a um `User`, isolado por RLS (ver [08-seguranca](./08-seguranca.md) § 1). Não
   divididas entre várias (o User pode entrar na divisão). Subtraídas da
   fatura: **Meu = Fatura − Não é meu**.
 - Mensagem de conta por pessoa, enviada na mão pelo WhatsApp.
-- Orçamento mensal: teto = renda − gastos fixos − meta de poupança, com ritmo
+- Orçamento mensal: teto = renda, gasto = meu + gastos fixos, com ritmo
   e sobra; gastos fixos marcados como pagos no mês.
 - "Falta pagar": faturas e gastos fixos do mês ainda não pagos.
 
@@ -70,4 +70,4 @@ a um `User`, isolado por RLS (ver [08-seguranca](./08-seguranca.md) § 1). Não
 | Split     | Fatia de uma Charge para uma Person; a soma fecha no valor da parcela        |
 | Meu       | Fatura do mês − Não é meu                                                    |
 | Não é meu | Soma das fatias de Persons não-self no mês. Sem saldo nem controle de dívida |
-| Orçamento | Teto mensal: renda − gastos fixos − meta de poupança                         |
+| Orçamento | Teto mensal = renda; gasto = meu + gastos fixos                              |

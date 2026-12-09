@@ -121,7 +121,7 @@ Vocabulário fixo de domínio:
 | Não é meu (compra anotada) | `Charge` (`amountCents` por parcela, `installmentTotal`, `firstMonth`) |
 | Divisão de compra          | `Split` (fatia de uma `Charge` para uma `Person`)                      |
 | Meu / não é meu            | `mine` / `notMine` (`totalCents`, `notMineCents`, `mineCents`)         |
-| Orçamento                  | `BudgetMonth` (`incomeCents`, `savingsGoalCents`)                      |
+| Orçamento                  | `BudgetMonth` (`incomeCents`)                                          |
 | Gasto fixo / pago no mês   | `FixedExpense` / `FixedExpensePayment`                                 |
 | Falta pagar                | `toPayCents`                                                           |
 

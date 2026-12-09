@@ -90,7 +90,7 @@ person        # eu + familiares
 account       # cartões (nome e logo)
 invoice       # total da fatura por cartão e mês, paga, conta do mês (meu, não é meu, por pessoa), mensagem
 charge        # "não é meu": compras de terceiros, parcelas e divisão (Split)
-budget        # orçamento mensal (renda, poupança), ritmo, falta pagar
+budget        # orçamento mensal (renda), ritmo, falta pagar
 fixed-expense # gastos fixos e pagamento no mês
 mail          # SMTP
 health        # GET /health

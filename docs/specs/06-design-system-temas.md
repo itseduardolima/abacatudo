@@ -53,5 +53,5 @@ dele valem o visual e os componentes. As telas atuais (decisão de
    bottom sheet (descrição, valor, parcelas, qual parcela, pessoas, dividir);
    "Enviar contas" abre as mensagens por pessoa (WhatsApp ou copiar).
 3. **Cartões**: criar, renomear, escolher logo, arquivar.
-4. **Configurações**: pessoas, renda e meta de poupança, gastos fixos,
+4. **Configurações**: pessoas, renda, gastos fixos,
    perfil, segurança (2FA, sessões), convite, ocultar valores.
