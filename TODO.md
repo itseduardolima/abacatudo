@@ -49,7 +49,7 @@ a ser digitado: total da fatura por cartão e mês + o que **não é meu**
 - [x] Limpeza: variáveis `PLUGGY_*`/`GROQ_*`/`AI_*` do `.env.example`,
       `env.ts`, `deploy-check.sh`, compose e CI; dependências sem uso; CSP sem
       o domínio do Pluggy
-- [ ] Deploy: rodar a migration na VPS (dados do Pluggy são apagados; pessoas,
+- [x] Deploy: rodar a migration na VPS (dados do Pluggy são apagados; pessoas,
       renda e gastos fixos ficam)
 
 ## Em andamento agora (histórico da versão com Pluggy)

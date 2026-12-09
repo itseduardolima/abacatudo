@@ -132,6 +132,5 @@ docker compose up -d --build    # sobe tudo na VPS
 
 ## Estado atual do projeto
 
-Versão sem integração bancária pronta na branch `feat/manual-invoice` (specs, API, telas e limpeza do Pluggy
-e da IA). Falta o deploy: backup e migrations na VPS (apagam os dados do Pluggy). Ver `TODO.md` § Sem
-integração bancária.
+Versão sem integração bancária em produção desde 2026-12-09 (PR #17, deploy automático pelo merge na
+`main`). Ver `TODO.md` § Sem integração bancária.
