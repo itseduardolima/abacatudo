@@ -1,7 +1,8 @@
 'use client'
 
-import { MessageCircle, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { ChargeRow } from './charge-row'
+import { ChargeFilters } from './charge-filters'
 import { ChargeSheet } from './charge-sheet'
 import { StatementsSheet } from './statements-sheet'
 import { useChargesPage } from './use-charges-page'
@@ -26,14 +27,15 @@ export default function ChargesPage() {
         />
       </div>
 
-      {page.charges.length > 0 && (
+      {page.hasCharges && (
         <section className="flex items-center justify-between gap-3 rounded-card bg-canvas px-5 py-4 shadow-hair">
           <div>
-            <p className="text-xs text-muted">Total de {formatMonthName(page.month)}</p>
-            <MoneyText cents={page.notMineCents} className="text-xl" />
+            <p className="text-xs text-muted">
+              {page.isFiltering ? 'Total filtrado' : `Total de ${formatMonthName(page.month)}`}
+            </p>
+            <MoneyText cents={page.totalCents} className="text-xl" />
           </div>
           <Button size="sm" variant="outline" onClick={statementsSheet.open}>
-            <MessageCircle size={16} strokeWidth={2} />
             Enviar contas
           </Button>
         </section>
@@ -47,8 +49,25 @@ export default function ChargesPage() {
         </div>
       )}
 
-      {!page.isLoading && page.charges.length === 0 && (
+      {!page.isLoading && !page.hasCharges && (
         <p className="text-sm text-muted">Ninguém usou seu cartão em {formatMonthName(page.month)}.</p>
+      )}
+
+      {page.hasCharges && (
+        <ChargeFilters
+          filter={page.filter}
+          cards={page.filterCards}
+          people={page.filterPeople}
+          isFiltering={page.isFiltering}
+          onQueryChange={page.setQuery}
+          onCardChange={page.setCardFilter}
+          onPersonChange={page.setPersonFilter}
+          onClear={page.clearFilter}
+        />
+      )}
+
+      {page.hasCharges && page.charges.length === 0 && (
+        <p className="text-sm text-muted">Nenhuma anotação com esses filtros.</p>
       )}
 
       {page.charges.length > 0 && (
@@ -71,11 +90,14 @@ export default function ChargesPage() {
           isEditing={page.isEditing}
           form={page.form}
           people={page.people}
+          cards={page.cards}
           onChange={page.change}
           onTogglePerson={page.togglePerson}
           onCustomAmountChange={page.changeCustomAmount}
           onSave={page.save}
-          onDelete={page.remove}
+          onDelete={page.askDelete}
+          onConfirmDelete={page.remove}
+          onCancelDelete={page.cancelDelete}
           onClose={page.close}
           isSaving={page.isSaving}
           isDeleting={page.isDeleting}

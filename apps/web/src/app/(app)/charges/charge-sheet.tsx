@@ -1,27 +1,33 @@
 'use client'
 
 import type { Person } from '@gastos/shared'
+import { Trash2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { Input } from '@/components/ui/Input'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import type { ChargeFormValues } from '@/lib/utils/charge-form'
+import { BankAvatar } from '@/components/finance/BankAvatar'
+import type { CardOption, ChargeFormValues } from '@/lib/utils/charge-form'
+import { ConfirmDeleteDialog } from './confirm-delete-dialog'
 
 export type ChargeFieldErrors = Partial<
-  Record<'description' | 'amount' | 'installmentTotal' | 'installmentNumber', string>
+  Record<'accountId' | 'description' | 'amount' | 'installmentTotal' | 'installmentNumber', string>
 >
 
 export function ChargeSheet({
   isEditing,
   form,
   people,
+  cards,
   onChange,
   onTogglePerson,
   onCustomAmountChange,
   onSave,
   onDelete,
+  onConfirmDelete,
+  onCancelDelete,
   onClose,
   isSaving,
   isDeleting,
@@ -32,11 +38,14 @@ export function ChargeSheet({
   isEditing: boolean
   form: ChargeFormValues
   people: Person[]
+  cards: CardOption[]
   onChange: (patch: Partial<ChargeFormValues>) => void
   onTogglePerson: (personId: string) => void
   onCustomAmountChange: (personId: string, value: string) => void
   onSave: () => void
   onDelete: () => void
+  onConfirmDelete: () => void
+  onCancelDelete: () => void
   onClose: () => void
   isSaving: boolean
   isDeleting: boolean
@@ -47,14 +56,16 @@ export function ChargeSheet({
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape') return
+      if (confirmingDelete) onCancelDelete()
+      else onClose()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = ''
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [onClose])
+  }, [onClose, onCancelDelete, confirmingDelete])
 
   const selected = people.filter((person) => form.personIds.includes(person.id))
 
@@ -71,8 +82,43 @@ export function ChargeSheet({
         noValidate
       >
         <div className="mx-auto h-1 w-10 rounded-pill bg-border" />
-        <p className="text-lg font-bold text-ink">{isEditing ? 'Editar anotação' : 'Anotar o que não é meu'}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-lg font-bold text-ink">{isEditing ? 'Editar anotação' : 'Anotar o que não é meu'}</p>
+          {isEditing && (
+            <button
+              type="button"
+              aria-label="Apagar a compra"
+              onClick={onDelete}
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface"
+            >
+              <Trash2 size={18} strokeWidth={1.8} className="text-danger" />
+            </button>
+          )}
+        </div>
         {error && <InlineAlert>{error}</InlineAlert>}
+        <div>
+          <p className="mb-2 text-sm font-medium text-text">Cartão</p>
+          <div className="flex flex-wrap gap-2">
+            {cards.map((card) => {
+              const isSelected = form.accountId === card.id
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onChange({ accountId: card.id })}
+                  className={`flex h-9 items-center gap-2 rounded-pill px-3 text-sm font-semibold ${
+                    isSelected ? 'bg-primary text-primary-ink' : 'bg-canvas text-text shadow-hair'
+                  }`}
+                >
+                  <BankAvatar bankLogo={card.bankLogo} fallbackInitial={card.name.charAt(0).toUpperCase()} size={24} />
+                  {card.name}
+                </button>
+              )
+            })}
+          </div>
+          {fieldErrors.accountId && <p className="mt-1.5 text-xs font-medium text-danger">{fieldErrors.accountId}</p>}
+        </div>
         <Input
           label="Descrição"
           name="description"
@@ -161,18 +207,16 @@ export function ChargeSheet({
           <Button type="button" variant="link" onClick={onClose}>
             Cancelar
           </Button>
-          {isEditing && (
-            <button
-              type="button"
-              onClick={onDelete}
-              disabled={isDeleting}
-              className="ml-auto text-sm font-medium text-danger disabled:opacity-60"
-            >
-              {confirmingDelete ? 'Toque de novo para apagar' : 'Apagar a compra (todas as parcelas)'}
-            </button>
-          )}
         </div>
       </form>
+      {confirmingDelete && (
+        <ConfirmDeleteDialog
+          description={form.description}
+          isDeleting={isDeleting}
+          onConfirm={onConfirmDelete}
+          onCancel={onCancelDelete}
+        />
+      )}
     </div>
   )
 }

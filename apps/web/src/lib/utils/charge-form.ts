@@ -1,10 +1,17 @@
-import type { Charge, chargeInputSchema } from '@gastos/shared'
+import type { BankLogo, Charge, chargeInputSchema } from '@gastos/shared'
 import type { z } from 'zod'
 import { maskMoneyInput, parseMoneyInput } from './format-money'
 
 export type ChargeRequest = z.input<typeof chargeInputSchema>
 
+export interface CardOption {
+  id: string
+  name: string
+  bankLogo: BankLogo | null
+}
+
 export interface ChargeFormValues {
+  accountId: string
   description: string
   amount: string
   installmentTotal: string
@@ -15,6 +22,7 @@ export interface ChargeFormValues {
 }
 
 export const EMPTY_CHARGE_FORM: ChargeFormValues = {
+  accountId: '',
   description: '',
   amount: '',
   installmentTotal: '1',
@@ -35,6 +43,7 @@ function toCount(value: string): number | undefined {
 export function chargeFormToInput(form: ChargeFormValues, month: string): ChargeRequest {
   const custom = form.mode === 'custom' && form.personIds.length > 1
   return {
+    accountId: form.accountId,
     description: form.description,
     amountCents: toCents(form.amount),
     installmentTotal: toCount(form.installmentTotal),
@@ -56,6 +65,7 @@ export function chargeToForm(charge: Charge): ChargeFormValues {
   const amounts = charge.splits.map((split) => split.amountCents)
   const isEqual = Math.max(...amounts) - Math.min(...amounts) <= 1
   return {
+    accountId: charge.accountId,
     description: charge.description,
     amount: maskMoneyInput(String(charge.amountCents)),
     installmentTotal: String(charge.installmentTotal),
