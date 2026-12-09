@@ -67,9 +67,8 @@ teclado. Protótipo em `gastos-prototipo` (página "Desktop", 11 telas).
 Nubank, Banco do Brasil e PicPay têm logo (`brand/bancos/`); as cores são das
 marcas dos bancos (roxo, azul, verde) e **não entram na paleta da UI**.
 
-- **Sempre num avatar redondo branco** (`--color-canvas`) com contorno
-  `--shadow-hair`, logo a ~58% do diâmetro (PicPay a 50%: o "P" com o
-  quadrado é mais largo). Não recolorir, não colocar direto sobre Fog ou Forest.
+- **Logo solto**, a 80% do tamanho reservado, sem contorno e sem fundo em
+  volta. Não recolorir.
 - **Tamanhos**: 48px em lista de bancos e Contas; 40px no cabeçalho da Fatura;
   28px ao lado do nome de cada fatura no Início (é o que distingue as faturas
   de relance); 24px no chip do banco em Classificar.
