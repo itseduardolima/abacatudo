@@ -5,6 +5,7 @@ const invoice: Invoice = {
   accountId: '00000000-0000-4000-8000-000000000001',
   accountName: 'Cartão Teste',
   bankLogo: null,
+  archived: false,
   totalCents: 123456,
   paidAt: null,
 }
@@ -25,5 +26,11 @@ describe('InvoiceRow', () => {
     )
     cy.contains('Digitar total').should('be.visible')
     cy.contains('Paga').should('be.visible')
+  })
+
+  it('cartão arquivado mostra o aviso e não abre para editar', () => {
+    cy.mount(<InvoiceRow invoice={{ ...invoice, archived: true }} onOpen={() => {}} />)
+    cy.contains('Arquivado').should('be.visible')
+    cy.get('button').should('be.disabled')
   })
 })

@@ -8,10 +8,12 @@ export function InvoiceRow({ invoice, onOpen }: { invoice: Invoice; onOpen: () =
     <button
       type="button"
       onClick={onOpen}
+      disabled={invoice.archived}
       className="flex w-full items-center gap-3 border-b border-surface py-3.5 text-left last:border-0"
     >
       <BankAvatar bankLogo={invoice.bankLogo} fallbackInitial={invoice.accountName.charAt(0).toUpperCase()} size={32} />
       <span className="flex-1 truncate font-semibold text-ink">{invoice.accountName}</span>
+      {invoice.archived && <span className="text-xs text-muted">Arquivado</span>}
       {invoice.paidAt && <Badge>Paga</Badge>}
       {invoice.totalCents > 0 ? (
         <MoneyText cents={invoice.totalCents} />
