@@ -28,23 +28,10 @@ describe('MonthHeroCard', () => {
     cy.get('[data-testid="spent-bar"]').should('have.attr', 'style', 'width: 50%;')
   })
 
-  it('no mês atual mostra o ritmo com texto, não só cor', () => {
-    cy.mount(<MonthHeroCard pace={pace} />)
-    cy.contains('OK: no ritmo').should('be.visible')
-    cy.contains('por dia até').should('contain.text', 'R$\u00a0156,25')
-  })
-
-  it('acima do ritmo e estourado', () => {
+  it('não mostra ritmo nem valor por dia', () => {
     cy.mount(<MonthHeroCard pace={{ ...pace, status: 'OVER_PACE' }} />)
-    cy.contains('Atenção: acima do ritmo').should('be.visible')
-    cy.mount(<MonthHeroCard pace={{ ...pace, status: 'OVER_PACE', remainingCents: -1000 }} />)
-    cy.contains('Estourou').should('be.visible')
-    cy.contains('por dia até').should('not.exist')
-  })
-
-  it('fora do mês atual não mostra ritmo', () => {
-    cy.mount(<MonthHeroCard pace={{ ...pace, month: '2020-01' }} />)
     cy.contains('ritmo').should('not.exist')
+    cy.contains('por dia').should('not.exist')
     cy.contains('Sobra').should('be.visible')
   })
 })

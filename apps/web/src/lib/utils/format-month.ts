@@ -25,19 +25,6 @@ export function currentMonthKey(): string {
   return MONTH_KEY_FORMATTER.format(new Date())
 }
 
-// Último dia do mês (AAAA-MM) formatado como "30 set" (protótipo: "Por dia, até 30 set").
-const DAY_MONTH_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Manaus',
-  day: '2-digit',
-  month: 'short',
-})
-
-export function formatLastDayOfMonth(monthKeyValue: string): string {
-  const { year, month } = parseMonthKey(monthKeyValue)
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  return DAY_MONTH_FORMATTER.format(new Date(Date.UTC(year, month - 1, lastDay, 12))).replace('.', '')
-}
-
 // Desloca um "AAAA-MM" por N meses (negativo = passado). Só aritmética de calendário, sem fuso.
 export function shiftMonthKey(monthKeyValue: string, delta: number): string {
   const { year, month } = parseMonthKey(monthKeyValue)

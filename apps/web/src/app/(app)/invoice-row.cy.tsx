@@ -7,6 +7,8 @@ const invoice: Invoice = {
   bankLogo: null,
   archived: false,
   totalCents: 123456,
+  notMineCents: 0,
+  mineCents: 123456,
   paidAt: null,
 }
 
@@ -16,6 +18,7 @@ describe('InvoiceRow', () => {
     cy.mount(<InvoiceRow invoice={invoice} onOpen={onOpen} />)
     cy.contains('R$ 1.234,56').should('be.visible')
     cy.contains('Paga').should('not.exist')
+    cy.contains('Meu').should('not.exist')
     cy.get('button').click()
     cy.get('@open').should('have.been.calledOnce')
   })
@@ -26,6 +29,11 @@ describe('InvoiceRow', () => {
     )
     cy.contains('Digitar total').should('be.visible')
     cy.contains('Paga').should('be.visible')
+  })
+
+  it('com anotação no cartão mostra o meu daquele cartão', () => {
+    cy.mount(<InvoiceRow invoice={{ ...invoice, notMineCents: 23456, mineCents: 100000 }} onOpen={() => {}} />)
+    cy.contains('Meu').should('contain.text', 'R$\u00a01.000,00')
   })
 
   it('cartão arquivado mostra o aviso e não abre para editar', () => {

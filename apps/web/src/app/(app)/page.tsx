@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { FixedExpensesSection } from './fixed-expenses-section'
+import { HeroCarousel } from './hero-carousel'
 import { HeroSkeleton, InvoicesSkeleton } from './home-skeleton'
 import { InvoiceRow } from './invoice-row'
 import { InvoiceSheet } from './invoice-sheet'
 import { MonthHeroCard } from './month-hero-card'
-import { PeopleSection } from './people-section'
 import { ToPayCard } from './to-pay-card'
 import { useHomePage } from './use-home-page'
 import { Logo } from '@/components/ui/Logo'
@@ -20,14 +20,7 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-[420px] flex-col gap-6 px-4 pb-28 pt-8 md:pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Logo height={32} />
-        <MonthStepper
-          label={formatMonthName(home.month)}
-          onPrevious={home.goToPreviousMonth}
-          onNext={home.goToNextMonth}
-        />
-      </div>
+      <Logo height={32} />
 
       {home.isLoading && (
         <>
@@ -51,13 +44,23 @@ export default function HomePage() {
 
       {!home.isLoading && summary && pace && !hasNoCard && (
         <>
-          <MonthHeroCard pace={pace} />
+          <HeroCarousel
+            cards={[
+              { key: 'mine', content: <MonthHeroCard pace={pace} /> },
+              { key: 'to-pay', content: <ToPayCard cents={pace.toPayCents} month={pace.month} /> },
+            ]}
+          />
+          <MonthStepper
+            fullWidth
+            label={formatMonthName(home.month)}
+            onPrevious={home.goToPreviousMonth}
+            onNext={home.goToNextMonth}
+          />
           {summary.mineCents < 0 && (
             <p className="text-sm text-muted">
               O &quot;Meu&quot; ficou negativo: digite o total das faturas de {formatMonthName(home.month)}.
             </p>
           )}
-          <ToPayCard cents={pace.toPayCents} />
 
           <section>
             <h2 className="text-lg font-bold text-ink">Faturas</h2>
@@ -67,8 +70,6 @@ export default function HomePage() {
               ))}
             </div>
           </section>
-
-          <PeopleSection people={summary.people} />
 
           {home.fixedExpenses.length > 0 && (
             <FixedExpensesSection
