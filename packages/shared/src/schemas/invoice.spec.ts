@@ -7,7 +7,16 @@ describe('monthSummarySchema', () => {
     const summary = {
       month: '2026-12',
       invoices: [
-        { accountId: id, accountName: 'Nubank', bankLogo: 'nubank', archived: false, totalCents: 1000, paidAt: null },
+        {
+          accountId: id,
+          accountName: 'Nubank',
+          bankLogo: 'nubank',
+          archived: false,
+          totalCents: 1000,
+          notMineCents: 0,
+          mineCents: 1000,
+          paidAt: null,
+        },
       ],
       totalCents: 1000,
       notMineCents: 300,

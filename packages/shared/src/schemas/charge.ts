@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { centsSchema, idSchema, monthKeySchema } from './common'
+import { bankLogoSchema } from './account'
 import { splitItemSchema } from './split'
 
 export const MAX_INSTALLMENTS = 48
@@ -8,6 +9,7 @@ export const MAX_INSTALLMENTS = 48
 // divide igualmente entre personIds.
 export const chargeInputSchema = z
   .object({
+    accountId: z.string({ required_error: 'Escolha o cartão.' }).uuid('Escolha o cartão.'),
     description: z.string().trim().min(1, 'Informe uma descrição.').max(80),
     amountCents: centsSchema.positive('Informe um valor maior que zero.'),
     installmentTotal: z
@@ -32,6 +34,9 @@ export type ChargeSplit = z.infer<typeof chargeSplitSchema>
 export const chargeSchema = z
   .object({
     id: idSchema,
+    accountId: idSchema,
+    accountName: z.string(),
+    bankLogo: bankLogoSchema.nullable(),
     description: z.string(),
     amountCents: centsSchema,
     installmentNumber: z.number().int().positive(),

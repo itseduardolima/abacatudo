@@ -9,6 +9,8 @@ export const invoiceSchema = z
     bankLogo: bankLogoSchema.nullable(),
     archived: z.boolean(),
     totalCents: centsSchema,
+    notMineCents: centsSchema,
+    mineCents: centsSchema,
     paidAt: z.string().datetime().nullable(),
   })
   .strict()
