@@ -33,49 +33,25 @@ https://claude.ai/artifact/CAyHffJCJ5wDrutNeEai1k. É referência visual, não c
   nunca toast — mesma regra do `pdv-web`. A mensagem é sempre a que a API
   devolveu.
 - **Estados vazios e de carregamento** desenhados desde o início: "nenhum
-  banco conectado", "sincronizando…", "sem gasto neste mês", "última
-  atualização há 2 dias" (dado velho nunca é mostrado como atual).
+  cartão", "digite o total da fatura", "ninguém usou seu cartão neste mês".
 - **Privacidade na tela**: opção "ocultar valores" (borra os números com um
   toque) — o app é usado em lugar público. Preferência guardada localmente
   (`localStorage`, é conveniência por dispositivo).
 
-## Telas previstas (para o protótipo)
+## Telas
 
-Duas áreas na navegação, **deliberadamente separadas**: **Cartão** (gestão) e
-**Movimentações** (consulta de Pix e contas). Nada de Movimentações aparece
-dentro das telas de gestão, nem o contrário.
+O protótipo foi desenhado para a versão com integração bancária; das telas
+dele valem o visual e os componentes. As telas atuais (decisão de
+2026-12-09):
 
-**Cartão (gestão)**
-
-1. **Início**: card escuro (`inverse`) com o total "meu" em lima vs. teto do mês, ritmo, faixa "R$ X a classificar",
-   avisos (consentimento, orçamento), últimas compras.
-2. **A classificar**: fila de compras, 1 toque por pessoa, "sempre para este
-   estabelecimento", lote.
-3. **Compras**: lista de compras no cartão de crédito com filtros (cartão, pessoa,
-   categoria, mês), busca, detalhe em bottom sheet (dividir, categoria, nota).
-4. **Fatura**: card escuro com o **"Meu"** em display lima e, num card branco
-   interno, total do banco, "− Não é meu" e "− A classificar"; lista das compras com o dono de cada uma. (Pessoa é só um
-   filtro/rótulo, sem saldo; o botão "Enviar contas" gera a mensagem manual de
-   cobrança por pessoa.)
-5. **Orçamento**: renda e benefício (informados), fixos, meta de poupança,
-   envelopes, ritmo.
-6. **Relatórios**: por categoria, estabelecimento, comparação mensal,
-   assinaturas, parcelas futuras, "onde economizar" — só cartão.
-7. **Assistente (IA)**: chat + resumo do mês — só cartão.
-
-**Movimentações (só consulta)**
-
-8. **Movimentações** (fundo Fog, ativo em Forest, sem lima): extrato de débito, Pix, benefício e contas, filtros (conta, entrada/saída,
-   mês), busca por contraparte, totais de entrada e saída do mês marcados
-   como "não entram no orçamento", rótulo "transferência entre suas contas".
-   A conta de benefício tem tela própria (`/movements/benefit`) com o controle
-   "Extrato | Resumo", saldo no topo e a lista de Pix por favorecido; entra pelo
-   card do benefício da Início e pelo filtro de contas, sem novo item na barra.
-   Sem categoria, sem pessoa, sem gráfico de economia.
-
-**Comum**
-
-9. **Contas e conexões**: bancos conectados, status, validade do
-   consentimento, importar OFX/CSV, lançamento manual.
-10. **Configurações**: segurança (2FA, sessões), convite, exportar, excluir
-    conta, tema, ocultar valores.
+1. **Início**: seletor de mês; card escuro (`inverse`) com o **"Meu"** em
+   display lima, teto, sobra e ritmo; "Falta pagar"; faturas do mês (um cartão
+   por linha, total digitado, "paga"; tocar abre o sheet para digitar o total
+   e marcar paga); total de cada pessoa.
+2. **Não é meu** (`/charges`): seletor de mês, lista das anotações do mês com
+   a pessoa (ou as pessoas da divisão) e a parcela `n/N`; "Anotar" abre o
+   bottom sheet (descrição, valor, parcelas, qual parcela, pessoas, dividir);
+   "Enviar contas" abre as mensagens por pessoa (WhatsApp ou copiar).
+3. **Cartões**: criar, renomear, escolher logo, arquivar.
+4. **Configurações**: pessoas, renda e meta de poupança, gastos fixos,
+   perfil, segurança (2FA, sessões), convite, ocultar valores.

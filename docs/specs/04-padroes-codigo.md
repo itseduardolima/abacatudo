@@ -21,8 +21,7 @@ apps/api/src/
       account.service.spec.ts
       account.repository.ts
       dto/
-    transaction/  person/  category/  rule/  movement/  budget/
-    statement/    import/  banking/   insight/  ai/     user/   health/
+    person/  invoice/  charge/  budget/  fixed-expense/  mail/  health/
       (mesma forma)
   common/
     guards/
@@ -36,8 +35,8 @@ apps/api/src/
     filters/
       domain-exception.filter.ts
     crypto/
-      data-encryption.ts        # AES-256-GCM (tokens de item, segredo TOTP)
-    user-context.ts             # AsyncLocalStorage do user da request/job
+      data-encryption.ts        # AES-256-GCM (segredo TOTP)
+    user-context.ts             # AsyncLocalStorage do user da request
   prisma/
     prisma.module.ts
     prisma.service.ts
@@ -51,9 +50,7 @@ prisma/
 
 Regra por módulo: **Controller nunca fala com o Prisma.** `Controller`
 recebe o DTO validado → `Service` (regra de negócio) → `Repository` (acesso a
-dado, sempre user-scoped). Módulos `banking` e `ai` têm ainda um **client**
-(`pluggy.client.ts`, `claude.client.ts`) que é o único lugar que chama o
-serviço externo — o `Service` o recebe por injeção e o teste o mocka.
+dado, sempre user-scoped).
 
 ## Estrutura de pastas — `apps/web` (Next.js)
 
@@ -62,20 +59,14 @@ apps/web/src/
   app/
     (public)/login/  (public)/invite/[token]/  (public)/forgot-password/
     (app)/
-      page.tsx                  # início: mês atual (orçamento, ritmo, avisos)
-      inbox/                    # "a classificar"
-      transactions/
-      accounts/
-      people/[id]/              # compras de uma pessoa (informativo)
-      budget/
-      reports/
-      assistant/                # chat da IA
-      settings/
+      page.tsx                  # início: o mês (meu, sobra, falta pagar, faturas, por pessoa)
+      charges/                  # "não é meu" do mês: anotar, editar, enviar contas
+      accounts/                 # cartões
+      settings/                 # pessoas, renda, gastos fixos, perfil, segurança
       layout.tsx                # shell: bottom-nav no celular, sidebar no desktop
   components/
     ui/                         # primitivos: Button, Input, Sheet, Toggle...
-    finance/                    # MoneyText, TransactionRow, PersonChip, EnvelopeBar...
-    charts/                     # gráficos (paleta da skill dataviz)
+    finance/                    # MoneyText, PersonBadge, BankAvatar...
     layout/                     # AppShell, BottomNav, Sidebar
   hooks/
     queries/                    # TanStack Query — um arquivo por recurso/ação
@@ -88,9 +79,7 @@ apps/web/src/
     globals.css
 ```
 
-`apps/web` não acessa banco nem serviço externo (Pluggy, Claude): só a API.
-O único código de terceiro no browser é o widget Pluggy Connect, que recebe
-um connect token de vida curta emitido pela API.
+`apps/web` não acessa banco de dados nem serviço externo: só a API.
 
 ## Separação de lógica e UI (frontend) — regra dura
 
@@ -101,8 +90,8 @@ Idêntica ao `pdv-web`:
 2. **Hook de página** colocado ao lado (`use-inbox-page.ts`): só
    orquestração e estado local de UI; **nunca busca dado sozinho**.
 3. **Hook de dado** em `hooks/queries/` (sempre TanStack Query): quem chama a
-   API. Um arquivo por recurso/ação (`use-transactions.ts`,
-   `use-classify-transaction.ts`).
+   API. Um arquivo por recurso/ação (`use-charges.ts`,
+   `use-create-charge.ts`).
 4. **Hook compartilhado não-query** em `hooks/`.
 5. **Nenhuma função solta dentro de componente.** Função pura vai para
    `lib/utils/`; se depende de hook do React, é hook.
@@ -123,24 +112,18 @@ de regra chega com `message` em português pronta para exibir.
 Código em inglês; texto ao usuário, docs e comentários em português.
 Vocabulário fixo de domínio:
 
-| Negócio (PT)                | Código (EN)                                                                                    |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| Usuário                     | `User`                                                                                         |
-| Pessoa (eu / familiar)      | `Person` (`isSelf`)                                                                            |
-| Conta / cartão / carteira   | `Account` (`type`: `CREDIT_CARD` \| `CHECKING` \| `CASH`)                                      |
-| Lançamento                  | `Transaction` (`direction`: `IN` \| `OUT`)                                                     |
-| Tipo do lançamento          | `kind`: `EXPENSE` \| `INCOME` \| `TRANSFER` \| `REFUND` \| `CARD_PAYMENT`                      |
-| Categoria                   | `Category`                                                                                     |
-| Regra                       | `Rule`                                                                                         |
-| Divisão de compra           | `Split`                                                                                        |
-| Pix / movimentação de conta | `Movement` (lançamento de conta que não é `CREDIT_CARD`)                                       |
-| A classificar               | `inbox` (transação com `personId = null`)                                                      |
-| Meu / não é meu             | `mine` / `notMine` (`Statement`: `totalCents`, `notMineCents`, `unassignedCents`, `mineCents`) |
-| Orçamento / envelope        | `Budget` / `Envelope`                                                                          |
-| Renda                       | `income` (`FIXED` \| `BENEFIT` \| `OTHER`)                                                     |
-| Conexão bancária (Pluggy)   | `PluggyItem`                                                                                   |
-| Consentimento               | `consent` (`consentExpiresAt`)                                                                 |
-| Assinatura / recorrência    | `recurring`                                                                                    |
+| Negócio (PT)               | Código (EN)                                                            |
+| -------------------------- | ---------------------------------------------------------------------- |
+| Usuário                    | `User`                                                                 |
+| Pessoa (eu / familiar)     | `Person` (`isSelf`)                                                    |
+| Cartão                     | `Account` (só `name` e `bankLogo`)                                     |
+| Fatura do mês              | `Invoice` (`month`, `totalCents`, `paidAt`)                            |
+| Não é meu (compra anotada) | `Charge` (`amountCents` por parcela, `installmentTotal`, `firstMonth`) |
+| Divisão de compra          | `Split` (fatia de uma `Charge` para uma `Person`)                      |
+| Meu / não é meu            | `mine` / `notMine` (`totalCents`, `notMineCents`, `mineCents`)         |
+| Orçamento                  | `BudgetMonth` (`incomeCents`, `savingsGoalCents`)                      |
+| Gasto fixo / pago no mês   | `FixedExpense` / `FixedExpensePayment`                                 |
+| Falta pagar                | `toPayCents`                                                           |
 
 Comentários: mínimos, em português, no máximo 1 linha, só quando o código não explica sozinho um porquê
 não óbvio (uma invariante, uma pegadinha). Nunca parafrasear o que a linha já diz.
@@ -148,7 +131,7 @@ não óbvio (uma invariante, uma pegadinha). Nunca parafrasear o que a linha já
 ## Commits
 
 - Conventional Commits **em inglês**: `type(scope): description`, no imperativo, em minúscula, sem ponto
-  final (`feat(api/transaction): add split endpoint`). Tipos: `feat`, `fix`, `refactor`, `docs`, `chore`,
+  final (`feat(api/charge): add split endpoint`). Tipos: `feat`, `fix`, `refactor`, `docs`, `chore`,
   `build`, `ci`, `test`, `style`. O escopo é o app ou módulo afetado.
 - **Vários commits, um por assunto** (docs, tooling, cada pacote ou app, docker, scripts, ci). Nunca uma
   mudança inteira num commit só.
@@ -159,14 +142,14 @@ não óbvio (uma invariante, uma pegadinha). Nunca parafrasear o que a linha já
 
 ## Nomenclatura
 
-- Classes Nest: singular com sufixo (`TransactionService`,
-  `TransactionRepository`). Componentes React: `PascalCase.tsx`. Util:
+- Classes Nest: singular com sufixo (`ChargeService`,
+  `ChargeRepository`). Componentes React: `PascalCase.tsx`. Util:
   `kebab-case.ts`. DTOs via `createZodDto` sobre schema de `packages/shared`.
 - Dinheiro: sempre centavos inteiros, sufixo `Cents` (`amountCents`,
-  `creditLimitCents`) — nunca `number` decimal. Percentual como inteiro em
+  `totalCents`) — nunca `number` decimal. Percentual como inteiro em
   pontos-base (`thresholdBps`) ou inteiro de 0–100 documentado no schema.
-- Timestamps com sufixo `At`. Datas de "dia contábil" como `date` (sem hora)
-  quando o banco só informa o dia.
+- Timestamps com sufixo `At`. Mês como string `AAAA-MM` (`month`,
+  `firstMonth`), que ordena igual data.
 
 ## TypeScript
 
@@ -174,11 +157,8 @@ não óbvio (uma invariante, uma pegadinha). Nunca parafrasear o que a linha já
   `no-explicit-any: error` na config base. Desconhecido é `unknown` com
   narrowing; forma conhecida é tipo declarado ou derivado (`z.infer`,
   `Prisma.XGetPayload`).
-- **Resposta de API externa (Pluggy, Claude) é `unknown` até passar por
-  schema Zod.** Nunca confiar no formato: o schema fica no `client` e o resto
-  do código só vê o tipo já validado.
 - Erros de regra são `DomainError` com `code` estável em inglês
-  (`SPLIT_SUM_MISMATCH`, `TRANSFER_AMBIGUOUS`, `RECENT_AUTH_REQUIRED`) e
+  (`SPLIT_SUM_MISMATCH`, `CHARGE_NEEDS_OTHER_PERSON`, `RECENT_AUTH_REQUIRED`) e
   `message` em português, mapeados para HTTP por um filtro global.
 - `$queryRawUnsafe`/`$executeRawUnsafe` **proibidos**.
 
@@ -188,33 +168,28 @@ Backend (`apps/api`), Jest:
 
 - `*.service.spec.ts` com `Repository` mockado: **toda regra de
   [03-regras-negocio](./03-regras-negocio.md) precisa de teste unitário** —
-  escopo por tipo de conta (só `CREDIT_CARD` é gerenciada; débito/Pix/benefício
-  nunca entram em categoria, orçamento nem IA),
-  rejeição de categoria/pessoa/split fora do cartão, rateio que fecha em
-  centavos, invariante da fatura (`Fatura = Meu + Não é meu + A classificar`), envelope/alerta uma vez por
-  mês, detecção de assinatura, fuso (compra 23h30 do dia 31).
+  rateio que fecha em centavos, invariante do mês (`Fatura = Meu + Não é
+meu`), parcela no mês certo (`firstMonth` e `n/N`), teto/sobra/falta pagar,
+  mês fechado imutável no orçamento, texto da mensagem de conta.
 - **Teste de isolamento obrigatório por módulo**: cria dado para dois Users e
   prova que a query de um nunca devolve o do outro (08 § 1) — é Definition of
   Done, não opcional.
-- Clients externos (`PluggyClient`, `GroqClient`) sempre mockados nos
-  testes; **nenhum teste chama serviço externo real**.
+- **Nenhum teste chama serviço externo real** (SMTP mockado).
 - `*.controller.spec.ts`: integração leve (DTO + roteamento).
 
 Frontend (`apps/web`), Cypress:
 
 - Component Testing para `components/ui` e `components/finance`
-  (`TransactionRow`, `PersonChip`, `EnvelopeBar`, `SplitEditor`).
-- E2E dos fluxos críticos contra API real de teste com a integração Pluggy
-  **substituída por fixture** (nunca bater no Pluggy real no CI): login →
-  importar extrato → classificar → ver orçamento.
+  (`MoneyText`, `PersonBadge`, formulário de anotação com divisão).
+- E2E dos fluxos críticos contra API real de teste: login → digitar fatura →
+  anotar "não é meu" com divisão → ver meu, sobra e mensagem.
 
 ## O que NÃO fazer
 
 - Não escrever query Prisma em Controller nem acessar banco a partir do
   `apps/web`.
 - Não deixar `userId` opcional em `Repository`.
-- Não calcular dinheiro no frontend nem no LLM.
+- Não calcular dinheiro no frontend.
 - Não guardar token/segredo em texto puro no banco; não logar corpo de
-  request de login nem resposta do Pluggy com dado de conta.
-- Não introduzir abstração sem segundo caso real (ex.: "motor de regras"
-  genérico — `Rule` é uma tabela simples com poucos campos).
+  request de login.
+- Não introduzir abstração sem segundo caso real.
