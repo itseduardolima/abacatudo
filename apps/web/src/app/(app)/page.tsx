@@ -1,111 +1,98 @@
 'use client'
 
-import { CardInvoiceRow } from './card-invoice-row'
-import { ConnectBankCard } from './connect-bank-card'
-import { HeroCarousel } from './hero-carousel'
-import { HeroSkeleton, InvoicesSkeleton } from './home-skeleton'
+import Link from 'next/link'
 import { FixedExpensesSection } from './fixed-expenses-section'
-import { FortnightHeroCard } from './fortnight-hero-card'
-import { PaceHeroCard } from './pace-hero-card'
-import { ToPayHeroCard } from './to-pay-hero-card'
+import { HeroSkeleton, InvoicesSkeleton } from './home-skeleton'
+import { InvoiceRow } from './invoice-row'
+import { InvoiceSheet } from './invoice-sheet'
+import { MonthHeroCard } from './month-hero-card'
+import { PeopleSection } from './people-section'
+import { ToPayCard } from './to-pay-card'
 import { useHomePage } from './use-home-page'
-import { CardStatementSwitch } from '@/components/layout/CardStatementSwitch'
 import { Logo } from '@/components/ui/Logo'
 import { MonthStepper } from '@/components/ui/MonthStepper'
 import { formatMonthName } from '@/lib/utils/format-month'
 
-// Home fiel ao protótipo: sem cartão conectado mostra o convite pra conectar (03-inicio-vazio); com
-// cartão, o hero de ritmo (HU 7.4, `/budget/pace`) + faturas do mês (`/invoice` por cartão) do 07-inicio.
-// Segmentado "Cartão | Extrato" no topo: o Extrato (movimentações, 5.2) fica em `/movements`.
 export default function HomePage() {
-  const {
-    isLoadingMe,
-    pace,
-    isLoadingPace,
-    cardAccounts,
-    invoiceByAccountId,
-    forecast,
-    isLoadingInvoices,
-    isLoadingAccounts,
-    onConnectBank,
-    isConnectingBank,
-    connectError,
-    fixedExpenses,
-    onTogglePaid,
-    pendingPaidKeys,
-    paidError,
-  } = useHomePage()
-  const hasNoCard = !isLoadingAccounts && cardAccounts.length === 0
-  const isLoadingHome = isLoadingMe || isLoadingAccounts
+  const home = useHomePage()
+  const { summary, pace } = home
+  const hasNoCard = summary?.invoices.length === 0
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-[420px] flex-col gap-6 px-4 pb-28 md:pb-10 pt-8">
-      <div className="flex items-center justify-between">
-        <CardStatementSwitch active="card" />
+    <main className="mx-auto flex min-h-screen max-w-[420px] flex-col gap-6 px-4 pb-28 pt-8 md:pb-10">
+      <div className="flex items-center justify-between gap-2">
         <Logo height={32} />
+        <MonthStepper
+          label={formatMonthName(home.month)}
+          onPrevious={home.goToPreviousMonth}
+          onNext={home.goToNextMonth}
+        />
       </div>
 
-      {(isLoadingHome || (!hasNoCard && isLoadingPace)) && <HeroSkeleton />}
-      {isLoadingHome && <InvoicesSkeleton />}
-
-      {hasNoCard && (
-        <ConnectBankCard onConnect={() => void onConnectBank()} isConnecting={isConnectingBank} error={connectError} />
+      {home.isLoading && (
+        <>
+          <HeroSkeleton />
+          <InvoicesSkeleton />
+        </>
       )}
 
-      {!isLoadingHome && !hasNoCard && !isLoadingPace && pace && (
-        <HeroCarousel
-          cards={
-            forecast.isPast
-              ? [{ key: 'pace', content: <PaceHeroCard pace={pace} /> }]
-              : [
-                  { key: 'pace', content: <PaceHeroCard pace={pace} /> },
-                  { key: 'to-pay', content: <ToPayHeroCard pace={pace} /> },
-                  { key: 'fortnight', content: <FortnightHeroCard pace={pace} /> },
-                ]
-          }
-        />
-      )}
-
-      {!isLoadingAccounts && cardAccounts.length > 0 && (
-        <section>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-ink">{forecast.isForecast ? 'Faturas previstas' : 'Faturas'}</h2>
-            <MonthStepper
-              label={formatMonthName(forecast.month)}
-              onPrevious={forecast.goToPreviousMonth}
-              onNext={forecast.goToNextMonth}
-              canGoPrevious={forecast.canGoPrevious}
-              canGoNext={forecast.canGoNext}
-            />
-          </div>
-          {forecast.isForecast && <p className="mt-2 text-xs text-muted">Parcelas lançadas pelo banco e estimadas.</p>}
-          {forecast.isPast && (
-            <p className="mt-2 text-xs text-muted">
-              Fatura que fechou em {formatMonthName(forecast.month)}, somada pelas datas das compras e pelo dia de
-              fechamento do cartão.
-            </p>
-          )}
-          <div className="mt-1">
-            {cardAccounts.map((account) => (
-              <CardInvoiceRow
-                key={account.id}
-                account={account}
-                invoice={invoiceByAccountId.get(account.id)}
-                month={forecast.isCurrent ? undefined : forecast.month}
-                isLoading={isLoadingInvoices}
-              />
-            ))}
-          </div>
+      {!home.isLoading && hasNoCard && (
+        <section className="rounded-card bg-canvas px-5 py-6 shadow-hair">
+          <p className="text-lg font-bold text-ink">Nenhum cartão ainda</p>
+          <p className="mt-1 text-sm text-muted">Cadastre seus cartões para digitar o total de cada fatura.</p>
+          <Link
+            href="/accounts"
+            className="mt-4 inline-flex min-h-control items-center rounded-pill bg-primary px-6 font-medium text-primary-ink"
+          >
+            Adicionar cartão
+          </Link>
         </section>
       )}
 
-      {!isLoadingHome && !hasNoCard && !forecast.isForecast && !forecast.isPast && fixedExpenses.length > 0 && (
-        <FixedExpensesSection
-          expenses={fixedExpenses}
-          currentHalf={pace?.currentHalf ?? null}
-          pendingKeys={pendingPaidKeys}
-          error={paidError}
-          onToggle={(id, half, paid) => void onTogglePaid(id, half, paid)}
+      {!home.isLoading && summary && pace && !hasNoCard && (
+        <>
+          <MonthHeroCard pace={pace} />
+          {summary.mineCents < 0 && (
+            <p className="text-sm text-muted">
+              O &quot;Meu&quot; ficou negativo: digite o total das faturas de {formatMonthName(home.month)}.
+            </p>
+          )}
+          <ToPayCard cents={pace.toPayCents} />
+
+          <section>
+            <h2 className="text-lg font-bold text-ink">Faturas</h2>
+            <div className="mt-1">
+              {summary.invoices.map((invoice) => (
+                <InvoiceRow key={invoice.accountId} invoice={invoice} onOpen={() => home.openInvoice(invoice)} />
+              ))}
+            </div>
+          </section>
+
+          <PeopleSection people={summary.people} />
+
+          {home.fixedExpenses.length > 0 && (
+            <FixedExpensesSection
+              expenses={home.fixedExpenses}
+              pendingIds={home.pendingIds}
+              error={home.paidError}
+              onToggle={(id, paid) => void home.togglePaid(id, paid)}
+            />
+          )}
+        </>
+      )}
+
+      {home.editing && (
+        <InvoiceSheet
+          invoice={home.editing}
+          month={home.month}
+          total={home.total}
+          paid={home.paid}
+          onTotalChange={home.setTotal}
+          onPaidChange={home.setPaid}
+          onSave={() => void home.saveInvoice()}
+          onClose={home.closeInvoice}
+          isSaving={home.isSavingInvoice}
+          error={home.invoiceError}
         />
       )}
     </main>
