@@ -71,8 +71,9 @@ benefício (VR/VA), divisão por quinzena, fechamento e vencimento de cartão.
 
 - Um cartão é só **nome** e **logo** opcional (entre os servidos em
   `brand/bancos/`). Sem tipo, limite, fechamento ou vencimento.
-- O User cria, renomeia e arquiva. Cartão arquivado some da Início e das
-  escolhas; as faturas já digitadas continuam no histórico.
+- O User cria, renomeia e arquiva. Cartão arquivado some das escolhas e dos
+  meses em que não tem fatura digitada; nos meses em que tem, continua
+  aparecendo e somando (o histórico não muda ao arquivar).
 
 ## Fatura do mês (Invoice)
 
@@ -119,7 +120,7 @@ manual (§ Mensagem de conta).
 Tudo calculado no backend, em centavos, com teste:
 
 ```
-Fatura do mês   = soma de totalCents das faturas do mês (cartões ativos)
+Fatura do mês   = soma de totalCents das faturas do mês (ativos + arquivados com fatura no mês)
 Não é meu       = soma das fatias de Person não-self das anotações do mês
 Meu             = Fatura do mês − Não é meu
 ```
@@ -148,10 +149,13 @@ enviado, pago ou recebido.
 
 ```
 teto  = renda
-gasto = Meu do mês + gastos fixos ativos
+gasto = max(Meu do mês, 0) + gastos fixos ativos
 sobra = teto − gasto
 ```
 
+- Meu negativo (compras anotadas antes de digitar a fatura) conta como zero no
+  gasto, para a sobra nunca passar de renda − gastos fixos; o card "Meu"
+  continua mostrando o valor real.
 - **Renda e gastos fixos são informados pelo User** (`BudgetMonth.incomeCents`
   por mês, `FixedExpense` recorrente até ser arquivado). Sem meta de poupança.
 - Mês atual e o seguinte ganham `BudgetMonth` copiando o mês configurado mais

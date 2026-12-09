@@ -23,20 +23,22 @@ a ser digitado: total da fatura por cartão e mês + o que **não é meu**
 
 - [x] Specs reescritos (00, 01, 02, 03, 04, 05, 06, 08, 09), 07 e 10 apagados,
       `CLAUDE.md` atualizado
-- [ ] API: schema novo (`Account` só nome/logo, `Invoice`, `Charge`, `Split`
+- [x] API: schema novo (`Account` só nome/logo, `Invoice`, `Charge`, `Split`
       → `Charge`, `FixedExpensePayment` sem quinzena, `BudgetMonth` sem
       benefício nem renda da 1ª quinzena) com migration que apaga `Transaction`,
       `PluggyItem`, `Category`, `Rule`, `CardHolderHint`, `AiUsage` e RLS nas
       tabelas novas
-- [ ] API: módulo `account` simplificado (criar, renomear, logo, arquivar)
-- [ ] API: módulo `invoice` (total e paga por cartão/mês, conta do mês, por
+- [x] API: módulo `account` simplificado (criar, renomear, logo, arquivar)
+- [x] API: módulo `invoice` (total e paga por cartão/mês, conta do mês, por
       pessoa, mensagem de conta) com testes e isolamento com 2 Users
-- [ ] API: módulo `charge` (anotar, editar, apagar, parcelas, divisão) com
+- [x] API: módulo `charge` (anotar, editar, apagar, parcelas, divisão) com
       testes e isolamento com 2 Users
-- [ ] API: `budget` e `fixed-expense` sem quinzena e sem benefício; falta pagar
+- [x] API: `budget` e `fixed-expense` sem quinzena e sem benefício; falta pagar
       = faturas não pagas + fixos não pagos
-- [ ] API: apagar `banking`, `ai`, `category`, `rule`, `card-holder-hint`,
+- [x] API: apagar `banking`, `ai`, `category`, `rule`, `card-holder-hint`,
       `insight`, `transaction`, movimentações e os schemas em `packages/shared`
+- [x] API validada ao vivo (2026-12-09): fluxos por HTTP com 2 usuários sintéticos e RLS conferida no
+      banco com o papel `gastos` (sem usuário = 0 linhas, escrita com `userId` alheio recusada)
 - [ ] Web: Início (meu, sobra, ritmo, falta pagar, faturas, por pessoa)
 - [ ] Web: `/charges` (lista do mês, anotar com divisão, enviar contas)
 - [ ] Web: Cartões sem fechamento/vencimento; Configurações sem categorias
