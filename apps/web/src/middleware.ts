@@ -6,8 +6,8 @@ const SESSION_COOKIE = '__Host-gastos_session'
 const PUBLIC_ROUTES = new Set(['/login', '/forgot-password', '/reset-password', '/invite', '/robots.txt'])
 
 // CSP com nonce por requisição (08-seguranca § 2): script só 'self' + nonce, sem 'unsafe-inline' em script.
-// 'unsafe-eval' só em desenvolvimento (o HMR do Next precisa). O widget Pluggy Connect (Sprint 6) entra
-// aqui, só na tela de conectar banco. style-src precisa de 'unsafe-inline' (style props do React/Next).
+// 'unsafe-eval' só em desenvolvimento (o HMR do Next precisa). style-src precisa de 'unsafe-inline' (style
+// props do React/Next).
 export function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID())
   const isDev = process.env.NODE_ENV === 'development'
@@ -18,7 +18,7 @@ export function middleware(request: NextRequest) {
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
-    'frame-src https://*.pluggy.ai',
+    "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
