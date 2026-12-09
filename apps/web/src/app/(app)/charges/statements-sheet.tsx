@@ -11,7 +11,6 @@ export function StatementsSheet({
   statements,
   isLoading,
   isError,
-  isForecast,
   copiedPersonId,
   isTooLongForLink,
   onSend,
@@ -21,7 +20,6 @@ export function StatementsSheet({
   statements: PersonStatement[]
   isLoading: boolean
   isError: boolean
-  isForecast: boolean
   copiedPersonId: string | null
   isTooLongForLink: (text: string) => boolean
   onSend: (text: string) => void
@@ -49,11 +47,7 @@ export function StatementsSheet({
       >
         <div className="mx-auto mb-3.5 h-1 w-10 rounded-pill bg-border" />
         <p className="text-lg font-bold text-ink">Enviar contas</p>
-        <p className="mb-3 mt-1 text-sm text-muted">
-          {isForecast
-            ? 'Previsão: parcelas lançadas e estimadas (marcadas no texto). Nada é enviado sozinho.'
-            : 'Fatura aberta: o valor pode mudar até o fechamento. Nada é enviado sozinho.'}
-        </p>
+        <p className="mb-3 mt-1 text-sm text-muted">Uma mensagem por pessoa. Nada é enviado sozinho.</p>
 
         {isLoading && (
           <div aria-hidden className="flex flex-col gap-5">

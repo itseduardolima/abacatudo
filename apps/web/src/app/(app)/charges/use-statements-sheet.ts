@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { useStatements } from '@/hooks/queries/use-statements'
 import { buildWhatsappUrl, isWhatsappUrlTooLong } from '@/lib/utils/whatsapp'
 
-export function useStatementsSheet(month: string | undefined) {
+export function useStatementsSheet(month: string) {
   const [isOpen, setIsOpen] = useState(false)
   const [copiedPersonId, setCopiedPersonId] = useState<string | null>(null)
   const statements = useStatements(month, isOpen)
@@ -34,7 +34,6 @@ export function useStatementsSheet(month: string | undefined) {
     isLoading: statements.isPending,
     isError: statements.isError,
     statements: statements.data?.statements ?? [],
-    isForecast: statements.data?.isForecast ?? false,
     copiedPersonId,
     send,
     copy: (personId: string, text: string) => void copy(personId, text),

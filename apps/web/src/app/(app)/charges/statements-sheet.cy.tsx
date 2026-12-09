@@ -4,7 +4,7 @@ const STATEMENT = {
   personId: '3f9c6f2e-0a53-4f7a-9a52-6d3f6f0d4a11',
   personName: 'Ana',
   totalCents: 25704,
-  text: 'Sua conta de setembro\n\nFogão: R$ 45,00\nPagar até dia 10\n\nTotal: R$ 257,04',
+  text: 'Sua conta de setembro\n\nFogão: R$ 45,00 (2/10)\nMercado: R$ 212,04\n\nTotal: R$ 257,04',
 }
 
 function mountSheet(overrides: Partial<Parameters<typeof StatementsSheet>[0]> = {}) {
@@ -15,7 +15,6 @@ function mountSheet(overrides: Partial<Parameters<typeof StatementsSheet>[0]> = 
       statements={[STATEMENT]}
       isLoading={false}
       isError={false}
-      isForecast={false}
       copiedPersonId={null}
       isTooLongForLink={() => false}
       onSend={onSend}
@@ -30,7 +29,7 @@ describe('StatementsSheet', () => {
   it('mostra a pessoa, o texto pronto e dispara WhatsApp e Copiar com o texto dela', () => {
     mountSheet()
     cy.contains('Ana').should('be.visible')
-    cy.contains('Pagar até dia 10').should('be.visible')
+    cy.contains('Fogão: R$ 45,00 (2/10)').should('be.visible')
     cy.contains('button', 'WhatsApp').click()
     cy.get('@onSend').should('have.been.calledOnceWith', STATEMENT.text)
     cy.contains('button', 'Copiar texto').click()
@@ -43,9 +42,8 @@ describe('StatementsSheet', () => {
     cy.contains('use Copiar').should('be.visible')
   })
 
-  it('avisa que é previsão e mostra "Copiado" depois de copiar', () => {
-    mountSheet({ isForecast: true, copiedPersonId: STATEMENT.personId })
-    cy.contains('Previsão').should('be.visible')
+  it('mostra "Copiado" depois de copiar', () => {
+    mountSheet({ copiedPersonId: STATEMENT.personId })
     cy.contains('button', 'Copiado').should('be.visible')
   })
 
