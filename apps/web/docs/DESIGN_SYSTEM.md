@@ -74,7 +74,7 @@ marcas dos bancos (roxo, azul, verde) e **não entram na paleta da UI**.
   de relance); 24px no chip do banco em Classificar.
 - **Sem logo, monograma**: Bee Vale, InfinitePay e qualquer banco novo usam
   um avatar Fog com as iniciais (`a-fog`). Servimos cópias locais dos 3 logos
-  (CSP `img-src 'self'`), não imagens do Pluggy.
+  (CSP `img-src 'self'`).
 - São marcas de terceiros: seguir o guia de marca de cada banco e confirmar a
   licença antes de produção (`brand/bancos/README.md`).
 

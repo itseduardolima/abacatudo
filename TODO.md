@@ -46,7 +46,7 @@ a ser digitado: total da fatura por cartão e mês + o que **não é meu**
       obrigatório, Meu por cartão no resumo do mês), web (escolher cartão,
       mostrar na lista e Meu por fatura na Início)
 - [x] Web: apagar transações, relatórios, movimentações, conectar banco
-- [ ] Limpeza: variáveis `PLUGGY_*`/`GROQ_*`/`AI_*` do `.env.example`,
+- [x] Limpeza: variáveis `PLUGGY_*`/`GROQ_*`/`AI_*` do `.env.example`,
       `env.ts`, `deploy-check.sh`, compose e CI; dependências sem uso; CSP sem
       o domínio do Pluggy
 - [ ] Deploy: rodar a migration na VPS (dados do Pluggy são apagados; pessoas,

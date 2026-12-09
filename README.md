@@ -1,25 +1,27 @@
 # gastos-web (AbacaTudo)
 
-Gestão de gastos pessoais (PWA, celular primeiro): cartões e contas via Open
-Finance (Pluggy), separação do que é seu do que é da família, limite mensal
-baseado na renda, relatório de onde o dinheiro vai e IA de apoio.
+Gastos pessoais (PWA, celular primeiro) para quem empresta o cartão para a
+família: você digita o total da fatura de cada cartão, anota o que não é seu
+(com parcelas e divisão) e vê quanto foi seu, quanto sobra da renda e quanto
+falta pagar. A conta de cada pessoa vai pelo WhatsApp. Sem integração bancária
+e sem IA.
 
 Stack: Next.js (frontend) + NestJS + PostgreSQL, em monorepo pnpm + Turborepo.
 
 ## Documentação
 
-| Onde                                               | O quê                                                |
-| -------------------------------------------------- | ---------------------------------------------------- |
-| [`TODO.md`](./TODO.md)                             | Checklist vivo por sprint                            |
-| [`docs/specs/`](./docs/specs)                      | Visão, arquitetura, regras de negócio, segurança, IA |
-| [`docs/scrum/BACKLOG.md`](./docs/scrum/BACKLOG.md) | Épicos e histórias de usuário                        |
-| [`docs/scrum/SPRINTS.md`](./docs/scrum/SPRINTS.md) | Ordem das sprints e Definition of Done               |
+| Onde                                               | O quê                                            |
+| -------------------------------------------------- | ------------------------------------------------ |
+| [`TODO.md`](./TODO.md)                             | Checklist vivo por sprint                        |
+| [`docs/specs/`](./docs/specs)                      | Visão, arquitetura, regras de negócio, segurança |
+| [`docs/scrum/BACKLOG.md`](./docs/scrum/BACKLOG.md) | Épicos e histórias de usuário                    |
+| [`docs/scrum/SPRINTS.md`](./docs/scrum/SPRINTS.md) | Ordem das sprints e Definition of Done           |
 
 ## Estrutura
 
 ```
 apps/web        # Next.js — frontend/PWA
-apps/api        # NestJS — regra de negócio, Prisma, jobs, Pluggy, IA
+apps/api        # NestJS — regra de negócio e Prisma
 packages/shared # schemas Zod (contrato de API)
 packages/config # tsconfig/eslint compartilhados
 ```
