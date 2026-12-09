@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { MAX_INSTALLMENTS, type Charge, type ChargeInput, type ChargesResponse } from '@gastos/shared'
 import { resolveMonthKey } from '../../common/date/timezone'
 import { DomainError, NotFoundError } from '../../common/errors/domain.error'
+import { AccountRepository } from '../account/account.repository'
 import { PersonRepository } from '../person/person.repository'
 import { splitEqually } from '../split/split-equally'
 import { earliestFirstMonthFor, firstMonthFor, installmentNumberIn } from './charge.mapper'
@@ -19,6 +20,7 @@ export class ChargeService {
   constructor(
     private readonly repo: ChargeRepository,
     private readonly people: PersonRepository,
+    private readonly accounts: AccountRepository,
   ) {}
 
   async list(userId: string, month?: string): Promise<ChargesResponse> {
@@ -48,6 +50,7 @@ export class ChargeService {
       userId,
       input,
       existing.splits.map((split) => split.personId),
+      existing.accountId,
     )
     const replaced = await this.repo.replace(userId, id, data, splits)
     if (!replaced) throw NOT_FOUND()
@@ -70,9 +73,14 @@ export class ChargeService {
     userId: string,
     input: ChargeInput,
     alreadyInCharge: string[] = [],
+    currentAccountId?: string,
   ): Promise<{ data: ChargeData; splits: { personId: string; amountCents: number }[] }> {
     if (input.installmentNumber > input.installmentTotal) {
       throw new DomainError('INSTALLMENT_OUT_OF_RANGE', 'A parcela atual não pode passar do número de parcelas.', 422)
+    }
+    const account = await this.accounts.findById(userId, input.accountId)
+    if (!account || (account.archivedAt && account.id !== currentAccountId)) {
+      throw new NotFoundError('ACCOUNT_NOT_FOUND', 'Cartão não encontrado.')
     }
     const personIds = [...new Set(input.personIds)]
     const people = await this.people.findActiveByIds(userId, personIds)
@@ -87,6 +95,7 @@ export class ChargeService {
 
     return {
       data: {
+        accountId: account.id,
         description: input.description,
         amountCents: input.amountCents,
         installmentTotal: input.installmentTotal,
@@ -125,6 +134,9 @@ function checkedSplits(
 function toDto({ charge, installmentNumber }: ChargeInMonth): Charge {
   return {
     id: charge.id,
+    accountId: charge.accountId,
+    accountName: charge.account.name,
+    bankLogo: charge.account.bankLogo as Charge['bankLogo'],
     description: charge.description,
     amountCents: charge.amountCents,
     installmentNumber,

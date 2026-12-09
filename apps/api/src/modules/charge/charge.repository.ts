@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { PRISMA, setUserInTransaction, type PrismaService } from '../../prisma/prisma.client'
 
 const WITH_SPLITS = {
+  account: { select: { name: true, bankLogo: true } },
   splits: {
     select: { personId: true, amountCents: true, person: { select: { name: true, isSelf: true } } },
     orderBy: { createdAt: 'asc' },
@@ -12,6 +13,7 @@ const WITH_SPLITS = {
 export type ChargeWithSplits = Prisma.ChargeGetPayload<{ include: typeof WITH_SPLITS }>
 
 export interface ChargeData {
+  accountId: string
   description: string
   amountCents: number
   installmentTotal: number

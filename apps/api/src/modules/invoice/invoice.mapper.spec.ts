@@ -1,8 +1,17 @@
 import type { Invoice } from '@gastos/shared'
-import { buildStatements, computeMonth, formatBrl, type MonthCharge } from './invoice.mapper'
+import { buildStatements, computeMonth, formatBrl, notMineByAccount, type MonthCharge } from './invoice.mapper'
 
 function invoice(totalCents: number, paidAt: string | null = null): Invoice {
-  return { accountId: 'a', accountName: 'Nubank', bankLogo: null, archived: false, totalCents, paidAt }
+  return {
+    accountId: 'a',
+    accountName: 'Nubank',
+    bankLogo: null,
+    archived: false,
+    totalCents,
+    notMineCents: 0,
+    mineCents: totalCents,
+    paidAt,
+  }
 }
 
 const ana = { personId: 'p-ana', personName: 'Ana', isSelf: false }
@@ -10,8 +19,15 @@ const bia = { personId: 'p-bia', personName: 'Bia', isSelf: false }
 const me = { personId: 'p-self', personName: 'Eu', isSelf: true }
 
 const charges: MonthCharge[] = [
-  { description: 'Mercado', installmentNumber: 1, installmentTotal: 1, splits: [{ ...ana, amountCents: 5000 }] },
   {
+    accountId: 'acc-nu',
+    description: 'Mercado',
+    installmentNumber: 1,
+    installmentTotal: 1,
+    splits: [{ ...ana, amountCents: 5000 }],
+  },
+  {
+    accountId: 'acc-bb',
     description: 'Jantar',
     installmentNumber: 1,
     installmentTotal: 1,
@@ -21,7 +37,13 @@ const charges: MonthCharge[] = [
       { ...bia, amountCents: 3333 },
     ],
   },
-  { description: 'Tênis', installmentNumber: 10, installmentTotal: 10, splits: [{ ...bia, amountCents: 12000 }] },
+  {
+    accountId: 'acc-nu',
+    description: 'Tênis',
+    installmentNumber: 10,
+    installmentTotal: 10,
+    splits: [{ ...bia, amountCents: 12000 }],
+  },
 ]
 
 describe('computeMonth', () => {
@@ -60,10 +82,31 @@ describe('buildStatements', () => {
   it('ninguém além do Eu: nenhuma mensagem', () => {
     expect(
       buildStatements(
-        [{ description: 'X', installmentNumber: 1, installmentTotal: 1, splits: [{ ...me, amountCents: 1 }] }],
+        [
+          {
+            accountId: 'acc-nu',
+            description: 'X',
+            installmentNumber: 1,
+            installmentTotal: 1,
+            splits: [{ ...me, amountCents: 1 }],
+          },
+        ],
         '2026-12',
       ),
     ).toEqual([])
+  })
+})
+
+describe('notMineByAccount', () => {
+  it('soma só as fatias de terceiros por cartão e fecha com o Não é meu do mês', () => {
+    const byAccount = notMineByAccount(charges)
+
+    expect([...byAccount.entries()]).toEqual([
+      ['acc-nu', 17000],
+      ['acc-bb', 6666],
+    ])
+    const total = [...byAccount.values()].reduce((sum, cents) => sum + cents, 0)
+    expect(total).toBe(computeMonth([], charges).notMineCents)
   })
 })
 

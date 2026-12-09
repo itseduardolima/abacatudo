@@ -1,4 +1,5 @@
-import type { Person } from '@prisma/client'
+import type { Account, Person } from '@prisma/client'
+import type { AccountRepository } from '../account/account.repository'
 import { DomainError, NotFoundError } from '../../common/errors/domain.error'
 import type { PersonRepository } from '../person/person.repository'
 import type { ChargeRepository, ChargeWithSplits } from './charge.repository'
@@ -7,6 +8,21 @@ import { ChargeService } from './charge.service'
 const SELF = 'p-self'
 const ANA = 'p-ana'
 const BIA = 'p-bia'
+const NUBANK = 'acc-nubank'
+const BB = 'acc-bb'
+
+function account(id: string, overrides: Partial<Account> = {}): Account {
+  return {
+    id,
+    userId: 'user-1',
+    name: id === NUBANK ? 'Nubank' : 'BB',
+    bankLogo: id === NUBANK ? 'nubank' : 'banco-do-brasil',
+    archivedAt: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
+  }
+}
 
 function person(id: string, overrides: Partial<Person> = {}): Person {
   return {
@@ -25,6 +41,8 @@ function charge(overrides: Partial<ChargeWithSplits> = {}): ChargeWithSplits {
   return {
     id: 'ch-1',
     userId: 'user-1',
+    accountId: NUBANK,
+    account: { name: 'Nubank', bankLogo: 'nubank' },
     description: 'Tênis',
     amountCents: 10000,
     installmentTotal: 10,
@@ -36,7 +54,10 @@ function charge(overrides: Partial<ChargeWithSplits> = {}): ChargeWithSplits {
   }
 }
 
-function setup(people: Person[] = [person(SELF), person(ANA), person(BIA)]) {
+function setup(
+  people: Person[] = [person(SELF), person(ANA), person(BIA)],
+  accounts: Account[] = [account(NUBANK), account(BB)],
+) {
   const repo = {
     findStartedBetween: jest.fn().mockResolvedValue([]),
     findById: jest.fn().mockResolvedValue(charge()),
@@ -49,10 +70,16 @@ function setup(people: Person[] = [person(SELF), person(ANA), person(BIA)]) {
       Promise.resolve(people.filter((item) => ids.includes(item.id))),
     ),
   } as unknown as jest.Mocked<PersonRepository>
-  return { repo, peopleRepo, service: new ChargeService(repo, peopleRepo) }
+  const accountsRepo = {
+    findById: jest.fn((_userId: string, id: string) =>
+      Promise.resolve(accounts.find((item) => item.id === id) ?? null),
+    ),
+  } as unknown as jest.Mocked<AccountRepository>
+  return { repo, peopleRepo, accountsRepo, service: new ChargeService(repo, peopleRepo, accountsRepo) }
 }
 
 const base = {
+  accountId: NUBANK,
   description: 'Tênis',
   amountCents: 10000,
   installmentTotal: 10,
@@ -69,7 +96,7 @@ describe('ChargeService.create', () => {
 
     expect(repo.create).toHaveBeenCalledWith(
       'user-1',
-      { description: 'Tênis', amountCents: 10000, installmentTotal: 10, firstMonth: '2026-10' },
+      { accountId: NUBANK, description: 'Tênis', amountCents: 10000, installmentTotal: 10, firstMonth: '2026-10' },
       [{ personId: ANA, amountCents: 10000 }],
     )
     expect(result.installmentNumber).toBe(3)
@@ -174,7 +201,7 @@ describe('ChargeService: editar e apagar', () => {
     expect(repo.replace).toHaveBeenCalledWith(
       'user-1',
       'ch-1',
-      { description: 'Tênis novo', amountCents: 10000, installmentTotal: 10, firstMonth: '2026-10' },
+      { accountId: NUBANK, description: 'Tênis novo', amountCents: 10000, installmentTotal: 10, firstMonth: '2026-10' },
       [{ personId: ANA, amountCents: 10000 }],
     )
   })
@@ -186,5 +213,47 @@ describe('ChargeService: editar e apagar', () => {
       NotFoundError,
     )
     expect(repo.replace).not.toHaveBeenCalled()
+  })
+})
+
+describe('ChargeService: cartão', () => {
+  it('cartão de outro usuário é 404 e nada é gravado', async () => {
+    const { repo, accountsRepo, service } = setup(undefined, [])
+
+    await expect(service.create('user-1', base)).rejects.toMatchObject({ code: 'ACCOUNT_NOT_FOUND' })
+    expect(accountsRepo.findById).toHaveBeenCalledWith('user-1', NUBANK)
+    expect(repo.create).not.toHaveBeenCalled()
+  })
+
+  it('anotação nova não aceita cartão arquivado', async () => {
+    const { repo, service } = setup(undefined, [account(NUBANK, { archivedAt: new Date() })])
+
+    await expect(service.create('user-1', base)).rejects.toBeInstanceOf(NotFoundError)
+    expect(repo.create).not.toHaveBeenCalled()
+  })
+
+  it('editar mantém o cartão arquivado que já era da anotação', async () => {
+    const { repo, service } = setup(undefined, [account(NUBANK, { archivedAt: new Date() }), account(BB)])
+
+    await service.update('user-1', 'ch-1', base)
+
+    expect(repo.replace).toHaveBeenCalledWith('user-1', 'ch-1', expect.objectContaining({ accountId: NUBANK }), [
+      { personId: ANA, amountCents: 10000 },
+    ])
+  })
+
+  it('editar não troca para outro cartão arquivado', async () => {
+    const { repo, service } = setup(undefined, [account(NUBANK), account(BB, { archivedAt: new Date() })])
+
+    await expect(service.update('user-1', 'ch-1', { ...base, accountId: BB })).rejects.toBeInstanceOf(NotFoundError)
+    expect(repo.replace).not.toHaveBeenCalled()
+  })
+
+  it('a resposta traz o cartão da anotação', async () => {
+    const { service } = setup()
+
+    const result = await service.create('user-1', base)
+
+    expect(result).toMatchObject({ accountId: NUBANK, accountName: 'Nubank', bankLogo: 'nubank' })
   })
 })

@@ -5,7 +5,7 @@ import { resolveMonthKey } from '../../common/date/timezone'
 import { NotFoundError } from '../../common/errors/domain.error'
 import { AccountRepository } from '../account/account.repository'
 import { ChargeService, type ChargeInMonth } from '../charge/charge.service'
-import { buildStatements, computeMonth, type MonthCharge, type MonthTotals } from './invoice.mapper'
+import { buildStatements, computeMonth, notMineByAccount, type MonthCharge, type MonthTotals } from './invoice.mapper'
 import { InvoiceRepository } from './invoice.repository'
 
 @Injectable()
@@ -52,7 +52,8 @@ export class InvoiceService {
       ...(input.totalCents !== undefined ? { totalCents: input.totalCents } : {}),
       ...(input.paid !== undefined ? { paidAt: input.paid ? new Date() : null } : {}),
     })
-    return toDto(account, row)
+    const charges = await this.charges.findInMonth(userId, key)
+    return toDto(account, row, notMineByAccount(charges.map(toMonthCharge)).get(account.id) ?? 0)
   }
 
   private async load(userId: string, month: string): Promise<{ invoices: Invoice[]; totals: MonthTotals }> {
@@ -61,27 +62,33 @@ export class InvoiceService {
       this.repo.findForMonth(userId, month),
       this.charges.findInMonth(userId, month),
     ])
+    const monthCharges = charges.map(toMonthCharge)
     const byAccount = new Map(rows.map((row) => [row.accountId, row]))
+    const notMine = notMineByAccount(monthCharges)
     const invoices = accounts
-      .filter((account) => !account.archivedAt || byAccount.has(account.id))
-      .map((account) => toDto(account, byAccount.get(account.id)))
-    return { invoices, totals: computeMonth(invoices, charges.map(toMonthCharge)) }
+      .filter((account) => !account.archivedAt || byAccount.has(account.id) || notMine.has(account.id))
+      .map((account) => toDto(account, byAccount.get(account.id), notMine.get(account.id) ?? 0))
+    return { invoices, totals: computeMonth(invoices, monthCharges) }
   }
 }
 
-function toDto(account: Account, row: InvoiceRow | undefined): Invoice {
+function toDto(account: Account, row: InvoiceRow | undefined, notMineCents: number): Invoice {
+  const totalCents = row?.totalCents ?? 0
   return {
     accountId: account.id,
     accountName: account.name,
     bankLogo: account.bankLogo as Invoice['bankLogo'],
     archived: account.archivedAt !== null,
-    totalCents: row?.totalCents ?? 0,
+    totalCents,
+    notMineCents,
+    mineCents: totalCents - notMineCents,
     paidAt: row?.paidAt?.toISOString() ?? null,
   }
 }
 
 function toMonthCharge({ charge, installmentNumber }: ChargeInMonth): MonthCharge {
   return {
+    accountId: charge.accountId,
     description: charge.description,
     installmentNumber,
     installmentTotal: charge.installmentTotal,

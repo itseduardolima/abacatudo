@@ -1,6 +1,7 @@
 import type { Invoice, PersonStatement, PersonTotal } from '@gastos/shared'
 
 export interface MonthCharge {
+  accountId: string
   description: string
   installmentNumber: number
   installmentTotal: number
@@ -35,6 +36,15 @@ export function computeMonth(invoices: Invoice[], charges: MonthCharge[]): Month
   const people = [...byPerson.values()].sort((a, b) => a.personName.localeCompare(b.personName, 'pt-BR'))
   const notMineCents = people.reduce((sum, item) => sum + item.amountCents, 0)
   return { totalCents, notMineCents, mineCents: totalCents - notMineCents, unpaidCents, people }
+}
+
+export function notMineByAccount(charges: MonthCharge[]): Map<string, number> {
+  const byAccount = new Map<string, number>()
+  for (const charge of charges) {
+    const notMine = charge.splits.reduce((sum, split) => sum + (split.isSelf ? 0 : split.amountCents), 0)
+    byAccount.set(charge.accountId, (byAccount.get(charge.accountId) ?? 0) + notMine)
+  }
+  return byAccount
 }
 
 export function formatBrl(cents: number): string {

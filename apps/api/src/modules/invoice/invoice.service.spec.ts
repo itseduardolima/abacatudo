@@ -54,6 +54,8 @@ describe('InvoiceService.getMonth', () => {
         charge: {
           id: 'ch-1',
           userId: 'user-1',
+          accountId: 'acc-nu',
+          account: { name: 'Nubank', bankLogo: null },
           description: 'Mercado',
           amountCents: 30000,
           installmentTotal: 1,
@@ -69,10 +71,13 @@ describe('InvoiceService.getMonth', () => {
 
     expect(repo.findForMonth).toHaveBeenCalledWith('user-1', '2026-12')
     expect(charges.findInMonth).toHaveBeenCalledWith('user-1', '2026-12')
-    expect(result.invoices.map((item) => [item.accountName, item.totalCents])).toEqual([
-      ['Nubank', 100000],
-      ['BB', 0],
+    expect(
+      result.invoices.map((item) => [item.accountName, item.totalCents, item.notMineCents, item.mineCents]),
+    ).toEqual([
+      ['Nubank', 100000, 30000, 70000],
+      ['BB', 0, 0, 0],
     ])
+    expect(result.invoices.reduce((sum, item) => sum + item.mineCents, 0)).toBe(result.mineCents)
     expect(result).toMatchObject({ totalCents: 100000, notMineCents: 30000, mineCents: 70000 })
     expect(result.people).toEqual([{ personId: 'p-ana', personName: 'Ana', amountCents: 30000 }])
   })
@@ -95,6 +100,37 @@ describe('InvoiceService.getMonth com cartão arquivado', () => {
     const current = await service.getMonth('user-1', '2026-12')
     expect(current.invoices.map((item) => item.accountName)).toEqual(['Nubank'])
   })
+
+  it('cartão arquivado continua no mês em que só tem anotação, para a soma por cartão fechar', async () => {
+    const { accounts, charges, service } = setup()
+    accounts.findMany.mockResolvedValue([account('acc-nu'), account('acc-bb', { archivedAt: new Date() })])
+    charges.findInMonth.mockResolvedValue([
+      {
+        installmentNumber: 2,
+        charge: {
+          id: 'ch-1',
+          userId: 'user-1',
+          accountId: 'acc-bb',
+          account: { name: 'BB', bankLogo: null },
+          description: 'Fone',
+          amountCents: 12000,
+          installmentTotal: 3,
+          firstMonth: '2026-11',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          splits: [{ personId: 'p-ana', amountCents: 12000, person: { name: 'Ana', isSelf: false } }],
+        },
+      },
+    ])
+
+    const result = await service.getMonth('user-1', '2026-12')
+
+    expect(result.invoices.map((item) => [item.accountName, item.archived, item.mineCents])).toEqual([
+      ['Nubank', false, 0],
+      ['BB', true, -12000],
+    ])
+    expect(result.mineCents).toBe(-12000)
+  })
 })
 
 describe('InvoiceService.update', () => {
@@ -111,6 +147,8 @@ describe('InvoiceService.update', () => {
       bankLogo: null,
       archived: false,
       totalCents: 12345,
+      notMineCents: 0,
+      mineCents: 12345,
       paidAt: null,
     })
   })
