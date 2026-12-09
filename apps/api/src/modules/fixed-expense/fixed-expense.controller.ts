@@ -1,17 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Param,
-  ParseIntPipe,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common'
 import type { FixedExpense } from '@gastos/shared'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { CreateFixedExpenseDto } from './dto/create-fixed-expense.dto'
@@ -28,8 +15,12 @@ export class FixedExpenseController {
   }
 
   @Get()
-  list(@CurrentUser() userId: string, @Query('includeArchived') includeArchived?: string): Promise<FixedExpense[]> {
-    return this.fixedExpenses.list(userId, includeArchived === 'true')
+  list(
+    @CurrentUser() userId: string,
+    @Query('includeArchived') includeArchived?: string,
+    @Query('month') month?: string,
+  ): Promise<FixedExpense[]> {
+    return this.fixedExpenses.list(userId, includeArchived === 'true', month)
   }
 
   @Patch(':id')
@@ -47,23 +38,23 @@ export class FixedExpenseController {
     return this.fixedExpenses.archive(userId, id)
   }
 
-  @Put(':id/paid/:half')
+  @Put(':id/paid')
   @HttpCode(204)
   markPaid(
     @CurrentUser() userId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Param('half', ParseIntPipe) half: number,
+    @Query('month') month?: string,
   ): Promise<void> {
-    return this.fixedExpenses.markPaid(userId, id, half)
+    return this.fixedExpenses.markPaid(userId, id, month)
   }
 
-  @Delete(':id/paid/:half')
+  @Delete(':id/paid')
   @HttpCode(204)
   unmarkPaid(
     @CurrentUser() userId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Param('half', ParseIntPipe) half: number,
+    @Query('month') month?: string,
   ): Promise<void> {
-    return this.fixedExpenses.unmarkPaid(userId, id, half)
+    return this.fixedExpenses.unmarkPaid(userId, id, month)
   }
 }

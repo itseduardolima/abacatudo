@@ -6,8 +6,8 @@ import { PRISMA, type PrismaService } from '../../prisma/prisma.client'
 export class FixedExpenseRepository {
   constructor(@Inject(PRISMA) private readonly prisma: PrismaService) {}
 
-  create(userId: string, name: string, amountCents: number, half: number): Promise<FixedExpense> {
-    return this.prisma.fixedExpense.create({ data: { userId, name, amountCents, half } })
+  create(userId: string, name: string, amountCents: number): Promise<FixedExpense> {
+    return this.prisma.fixedExpense.create({ data: { userId, name, amountCents } })
   }
 
   findMany(userId: string, includeArchived: boolean): Promise<FixedExpense[]> {
@@ -17,11 +17,7 @@ export class FixedExpenseRepository {
     })
   }
 
-  update(
-    userId: string,
-    id: string,
-    data: { name: string; amountCents: number; half: number },
-  ): Promise<Prisma.BatchPayload> {
+  update(userId: string, id: string, data: { name: string; amountCents: number }): Promise<Prisma.BatchPayload> {
     return this.prisma.fixedExpense.updateMany({ where: { userId, id, archivedAt: null }, data })
   }
 
@@ -33,28 +29,22 @@ export class FixedExpenseRepository {
     return this.prisma.fixedExpense.updateMany({ where: { userId, id }, data: { archivedAt: new Date() } })
   }
 
-  async findPaidHalves(userId: string, month: string): Promise<Set<string>> {
+  async findPaidIds(userId: string, month: string): Promise<Set<string>> {
     const rows = await this.prisma.fixedExpensePayment.findMany({
       where: { userId, month },
-      select: { fixedExpenseId: true, half: true },
+      select: { fixedExpenseId: true },
     })
-    return new Set(rows.map((row) => `${row.fixedExpenseId}:${row.half}`))
+    return new Set(rows.map((row) => row.fixedExpenseId))
   }
 
-  async markPaid(userId: string, fixedExpenseId: string, month: string, half: number): Promise<void> {
+  async markPaid(userId: string, fixedExpenseId: string, month: string): Promise<void> {
     await this.prisma.fixedExpensePayment.createMany({
-      data: [{ userId, fixedExpenseId, month, half }],
+      data: [{ userId, fixedExpenseId, month }],
       skipDuplicates: true,
     })
   }
 
-  unmarkPaid(userId: string, fixedExpenseId: string, month: string, half: number): Promise<Prisma.BatchPayload> {
-    return this.prisma.fixedExpensePayment.deleteMany({ where: { userId, fixedExpenseId, month, half } })
-  }
-
-  deleteStalePayments(userId: string, fixedExpenseId: string, keepHalves: number[]): Promise<Prisma.BatchPayload> {
-    return this.prisma.fixedExpensePayment.deleteMany({
-      where: { userId, fixedExpenseId, half: { notIn: keepHalves } },
-    })
+  unmarkPaid(userId: string, fixedExpenseId: string, month: string): Promise<Prisma.BatchPayload> {
+    return this.prisma.fixedExpensePayment.deleteMany({ where: { userId, fixedExpenseId, month } })
   }
 }
