@@ -40,8 +40,8 @@ export function BankLogoPicker({
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}
       >
         <div className="mx-auto mb-3.5 h-1 w-10 rounded-pill bg-border" />
-        <p className="mb-1 text-lg font-bold text-ink">Bandeira do banco</p>
-        <p className="mb-3 text-sm text-muted">Pra identificar {accountName} de relance.</p>
+        <p className="mb-1 text-lg font-bold text-ink">Logo do banco</p>
+        <p className="mb-3 text-sm text-muted">Para reconhecer {accountName} de relance.</p>
 
         <button
           type="button"

@@ -12,7 +12,7 @@ import { useMe } from '@/hooks/queries/use-me'
 const SETTINGS_LINKS = [
   { href: '/settings/profile', label: 'Meu perfil' },
   { href: '/settings/security', label: 'Segurança' },
-  { href: '/accounts', label: 'Contas' },
+  { href: '/accounts', label: 'Cartões' },
   { href: '/settings/people', label: 'Pessoas' },
   { href: '/settings/categories', label: 'Categorias' },
   { href: '/settings/fixed-expenses', label: 'Gastos fixos' },

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 
 export function AccountNameSheet({
+  title,
   name,
   onChange,
   onSave,
@@ -12,6 +13,7 @@ export function AccountNameSheet({
   isSaving,
   error,
 }: {
+  title: string
   name: string
   onChange: (value: string) => void
   onSave: () => void
@@ -44,8 +46,7 @@ export function AccountNameSheet({
         noValidate
       >
         <div className="mx-auto mb-3.5 h-1 w-10 rounded-pill bg-border" />
-        <p className="mb-1 text-lg font-bold text-ink">Nome da conta</p>
-        <p className="mb-3 text-sm text-muted">Só muda aqui no app; o nome no banco continua o mesmo.</p>
+        <p className="mb-3 text-lg font-bold text-ink">{title}</p>
         <Input
           label="Nome"
           value={name}
