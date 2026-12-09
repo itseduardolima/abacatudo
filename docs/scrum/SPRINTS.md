@@ -1,5 +1,10 @@
 # Sprint Plan
 
+> **Histórico (2026-12-09):** este arquivo descreve a versão com integração
+> bancária (Pluggy), categorias, relatórios e IA, que saíram do produto. O
+> plano atual está em [`TODO.md`](../../TODO.md) § Sem integração bancária e
+> as regras em [`03-regras-negocio.md`](../specs/03-regras-negocio.md).
+
 Baseado em [`BACKLOG.md`](./BACKLOG.md). Time de 1 dev + par de IA, sprints de
 **1 semana**, como no `pdv-web`. Cada sprint entrega algo **demonstrável e
 testado**, nunca código pela metade.
