@@ -19,7 +19,7 @@ export interface MonthTotals {
 // Fatura = Meu + Não é meu (03-regras-negocio § A conta do mês).
 export function computeMonth(invoices: Invoice[], charges: MonthCharge[]): MonthTotals {
   const totalCents = invoices.reduce((sum, invoice) => sum + invoice.totalCents, 0)
-  const unpaidCents = invoices.reduce((sum, invoice) => sum + (invoice.paidAt ? 0 : invoice.totalCents), 0)
+  const unpaidCents = invoices.reduce((sum, invoice) => sum + (invoice.paidAt ? 0 : Math.max(invoice.mineCents, 0)), 0)
   const byPerson = new Map<string, PersonTotal>()
   for (const charge of charges) {
     for (const split of charge.splits) {

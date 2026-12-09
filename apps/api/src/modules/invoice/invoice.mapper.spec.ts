@@ -63,6 +63,20 @@ describe('computeMonth', () => {
     expect(computeMonth([invoice(1000, '2026-12-05T00:00:00.000Z'), invoice(700)], []).unpaidCents).toBe(700)
   })
 
+  it('falta pagar conta só o Meu das faturas não pagas, nunca negativo', () => {
+    const unpaid = (overrides: Partial<ReturnType<typeof invoice>>) => ({ ...invoice(10000), ...overrides })
+    expect(
+      computeMonth(
+        [
+          unpaid({ notMineCents: 3000, mineCents: 7000 }),
+          unpaid({ totalCents: 0, notMineCents: 2000, mineCents: -2000 }),
+          unpaid({ notMineCents: 1000, mineCents: 9000, paidAt: '2026-12-05T00:00:00.000Z' }),
+        ],
+        [],
+      ).unpaidCents,
+    ).toBe(7000)
+  })
+
   it('sem total digitado o Meu fica negativo, sem esconder', () => {
     expect(computeMonth([], charges).mineCents).toBe(-23666)
   })
