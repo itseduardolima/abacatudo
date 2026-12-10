@@ -13,6 +13,7 @@ export const invoiceSchema = z
     notMineCents: centsSchema,
     mineCents: centsSchema,
     paidCents: centsSchema,
+    remainingCents: centsSchema,
     paid: z.boolean(),
   })
   .strict()

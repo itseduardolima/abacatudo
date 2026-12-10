@@ -21,6 +21,7 @@ describe('monthSummarySchema', () => {
           notMineCents: 0,
           mineCents: 1000,
           paidCents: 0,
+          remainingCents: 0,
           paid: false,
         },
       ],
