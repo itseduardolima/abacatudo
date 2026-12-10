@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { centsSchema, idSchema, monthKeySchema } from './common'
 import { bankLogoSchema } from './account'
+import { dateKeySchema } from './personal-note'
 
 export const invoiceSchema = z
   .object({
@@ -16,6 +17,25 @@ export const invoiceSchema = z
   })
   .strict()
 export type Invoice = z.infer<typeof invoiceSchema>
+
+export const invoicePaymentSchema = z.object({ id: idSchema, date: dateKeySchema, amountCents: centsSchema }).strict()
+export type InvoicePayment = z.infer<typeof invoicePaymentSchema>
+
+export const invoicePaymentsResponseSchema = z
+  .object({ invoice: invoiceSchema, payments: z.array(invoicePaymentSchema) })
+  .strict()
+export type InvoicePaymentsResponse = z.infer<typeof invoicePaymentsResponseSchema>
+
+export const invoicePaymentInputSchema = z
+  .object({
+    amountCents: z
+      .number({ required_error: 'Informe o valor pago.' })
+      .int()
+      .positive('Informe um valor maior que zero.'),
+    date: dateKeySchema,
+  })
+  .strict()
+export type InvoicePaymentInput = z.infer<typeof invoicePaymentInputSchema>
 
 export const personTotalSchema = z
   .object({ personId: idSchema, personName: z.string(), amountCents: centsSchema })
@@ -38,7 +58,6 @@ export type MonthSummary = z.infer<typeof monthSummarySchema>
 export const updateInvoiceInputSchema = z
   .object({
     totalCents: centsSchema.nonnegative('O total não pode ser negativo.').optional(),
-    paidCents: centsSchema.nonnegative('O valor pago não pode ser negativo.').optional(),
   })
   .strict()
 export type UpdateInvoiceInput = z.infer<typeof updateInvoiceInputSchema>
