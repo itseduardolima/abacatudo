@@ -3,12 +3,14 @@
 import { Button } from '@/components/ui/Button'
 
 export function ConfirmDeleteDialog({
-  description,
+  title,
+  message,
   isDeleting,
   onConfirm,
   onCancel,
 }: {
-  description: string
+  title: string
+  message: string
   isDeleting: boolean
   onConfirm: () => void
   onCancel: () => void
@@ -23,11 +25,9 @@ export function ConfirmDeleteDialog({
         className="relative flex w-full max-w-[360px] flex-col gap-4 rounded-card-lg bg-canvas p-5 shadow-xl"
       >
         <p id="confirm-delete-title" className="text-lg font-bold text-ink">
-          Apagar a compra?
+          {title}
         </p>
-        <p className="text-sm text-text">
-          Todas as parcelas de “{description}” saem de todos os meses. Não dá para desfazer.
-        </p>
+        <p className="text-sm text-text">{message}</p>
         <div className="flex items-center gap-3">
           <button
             type="button"

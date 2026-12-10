@@ -9,8 +9,8 @@ import { Input } from '@/components/ui/Input'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { BankAvatar } from '@/components/finance/BankAvatar'
+import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog'
 import type { CardOption, ChargeFormValues } from '@/lib/utils/charge-form'
-import { ConfirmDeleteDialog } from './confirm-delete-dialog'
 
 export type ChargeFieldErrors = Partial<
   Record<'accountId' | 'description' | 'amount' | 'installmentTotal' | 'installmentNumber' | 'personIds', string>
@@ -212,7 +212,8 @@ export function ChargeSheet({
       </form>
       {confirmingDelete && (
         <ConfirmDeleteDialog
-          description={form.description}
+          title="Apagar a compra?"
+          message={`Todas as parcelas de “${form.description}” saem de todos os meses. Não dá para desfazer.`}
           isDeleting={isDeleting}
           onConfirm={onConfirmDelete}
           onCancel={onCancelDelete}
