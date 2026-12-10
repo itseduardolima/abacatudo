@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { Account, Invoice as InvoiceRow } from '@prisma/client'
 import type { Invoice, MonthSummary, StatementsResponse, UpdateInvoiceInput } from '@gastos/shared'
 import { resolveMonthKey } from '../../common/date/timezone'
-import { NotFoundError } from '../../common/errors/domain.error'
+import { DomainError, NotFoundError } from '../../common/errors/domain.error'
 import { AccountRepository } from '../account/account.repository'
 import { ChargeService, type ChargeInMonth } from '../charge/charge.service'
 import { buildStatements, computeMonth, notMineByAccount, type MonthCharge, type MonthTotals } from './invoice.mapper'
@@ -48,10 +48,15 @@ export class InvoiceService {
     const key = resolveMonthKey(month)
     const account = await this.accounts.findById(userId, accountId)
     if (!account || account.archivedAt) throw new NotFoundError('ACCOUNT_NOT_FOUND', 'Cartão não encontrado.')
-    const row = await this.repo.upsert(userId, accountId, key, {
-      ...(input.totalCents !== undefined ? { totalCents: input.totalCents } : {}),
-      ...(input.paid !== undefined ? { paidAt: input.paid ? new Date() : null } : {}),
-    })
+    const current = (await this.repo.findForMonth(userId, key)).find((row) => row.accountId === accountId)
+    const totalCents = input.totalCents ?? current?.totalCents ?? 0
+    const paidCents = input.paidCents ?? current?.paidCents ?? 0
+    if (paidCents > totalCents) {
+      throw new DomainError('PAID_ABOVE_TOTAL', 'O valor pago não pode passar do total da fatura.', 422, {
+        field: 'paidCents',
+      })
+    }
+    const row = await this.repo.upsert(userId, accountId, key, { totalCents, paidCents })
     const charges = await this.charges.findInMonth(userId, key)
     return toDto(account, row, notMineByAccount(charges.map(toMonthCharge)).get(account.id) ?? 0)
   }
@@ -82,7 +87,8 @@ function toDto(account: Account, row: InvoiceRow | undefined, notMineCents: numb
     totalCents,
     notMineCents,
     mineCents: totalCents - notMineCents,
-    paidAt: row?.paidAt?.toISOString() ?? null,
+    paidCents: row?.paidCents ?? 0,
+    paid: totalCents > 0 && (row?.paidCents ?? 0) >= totalCents,
   }
 }
 

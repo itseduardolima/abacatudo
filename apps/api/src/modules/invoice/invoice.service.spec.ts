@@ -18,14 +18,14 @@ function account(id: string, overrides: Partial<Account> = {}): Account {
   }
 }
 
-function invoiceRow(accountId: string, totalCents: number, paidAt: Date | null = null): Invoice {
+function invoiceRow(accountId: string, totalCents: number, paidCents = 0): Invoice {
   return {
     id: `inv-${accountId}`,
     userId: 'user-1',
     accountId,
     month: '2026-12',
     totalCents,
-    paidAt,
+    paidCents,
     createdAt: new Date('2026-12-01T00:00:00.000Z'),
     updatedAt: new Date('2026-12-01T00:00:00.000Z'),
   }
@@ -140,7 +140,7 @@ describe('InvoiceService.update', () => {
 
     const result = await service.update('user-1', 'acc-nu', '2026-12', { totalCents: 12345 })
 
-    expect(repo.upsert).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12', { totalCents: 12345 })
+    expect(repo.upsert).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12', { totalCents: 12345, paidCents: 0 })
     expect(result).toEqual({
       accountId: 'acc-nu',
       accountName: 'Nubank',
@@ -149,19 +149,45 @@ describe('InvoiceService.update', () => {
       totalCents: 12345,
       notMineCents: 0,
       mineCents: 12345,
-      paidAt: null,
+      paidCents: 0,
+      paid: false,
     })
   })
 
-  it('paga grava a data; desmarcar limpa', async () => {
+  it('adiantamento grava o valor pago e mantém o total salvo; pago igual ao total é "paga"', async () => {
+    const { repo, service } = setup()
+    repo.findForMonth.mockResolvedValue([invoiceRow('acc-nu', 200000)])
+    repo.upsert.mockResolvedValueOnce(invoiceRow('acc-nu', 200000, 100000))
+
+    const partial = await service.update('user-1', 'acc-nu', '2026-12', { paidCents: 100000 })
+    expect(repo.upsert).toHaveBeenLastCalledWith('user-1', 'acc-nu', '2026-12', {
+      totalCents: 200000,
+      paidCents: 100000,
+    })
+    expect(partial).toMatchObject({ paidCents: 100000, paid: false })
+
+    repo.upsert.mockResolvedValueOnce(invoiceRow('acc-nu', 200000, 200000))
+    const full = await service.update('user-1', 'acc-nu', '2026-12', { paidCents: 200000 })
+    expect(full).toMatchObject({ paidCents: 200000, paid: true })
+  })
+
+  it('recusa valor pago maior que o total, inclusive ao baixar o total abaixo do já pago', async () => {
+    const { repo, service } = setup()
+    repo.findForMonth.mockResolvedValue([invoiceRow('acc-nu', 200000, 150000)])
+
+    await expect(service.update('user-1', 'acc-nu', '2026-12', { paidCents: 200001 })).rejects.toMatchObject({
+      code: 'PAID_ABOVE_TOTAL',
+    })
+    await expect(service.update('user-1', 'acc-nu', '2026-12', { totalCents: 100000 })).rejects.toMatchObject({
+      code: 'PAID_ABOVE_TOTAL',
+    })
+    expect(repo.upsert).not.toHaveBeenCalled()
+  })
+
+  it('fatura com total zero não conta como paga', async () => {
     const { repo, service } = setup()
     repo.upsert.mockResolvedValue(invoiceRow('acc-nu', 0))
-
-    await service.update('user-1', 'acc-nu', '2026-12', { paid: true })
-    expect(repo.upsert.mock.calls[0]![3].paidAt).toBeInstanceOf(Date)
-
-    await service.update('user-1', 'acc-nu', '2026-12', { paid: false })
-    expect(repo.upsert.mock.calls[1]![3]).toEqual({ paidAt: null })
+    expect(await service.update('user-1', 'acc-nu', '2026-12', { totalCents: 0 })).toMatchObject({ paid: false })
   })
 
   it('isolamento: cartão de outro usuário ou arquivado é 404 e nada é gravado', async () => {

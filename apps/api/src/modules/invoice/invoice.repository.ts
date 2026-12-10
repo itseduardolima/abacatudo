@@ -14,7 +14,7 @@ export class InvoiceRepository {
     userId: string,
     accountId: string,
     month: string,
-    data: { totalCents?: number; paidAt?: Date | null },
+    data: { totalCents?: number; paidCents?: number },
   ): Promise<Invoice> {
     return this.prisma.invoice.upsert({
       where: { accountId_month: { accountId, month } },
