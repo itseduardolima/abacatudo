@@ -1,19 +1,26 @@
 'use client'
 
 import { Trash2 } from 'lucide-react'
+import { CardPicker } from '@/components/finance/CardPicker'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog'
+import { DateField } from '@/components/ui/DateField'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { Input } from '@/components/ui/Input'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import type { CardOption } from '@/lib/utils/charge-form'
 import type { PersonalNoteFormValues } from '@/lib/utils/personal-note-form'
 import { useModalLock } from '@/hooks/use-modal-lock'
 
-export type PersonalNoteFieldErrors = Partial<Record<'description' | 'amount' | 'date', string>>
+export type PersonalNoteFieldErrors = Partial<
+  Record<'accountId' | 'description' | 'amount' | 'installmentTotal' | 'installmentNumber' | 'date', string>
+>
 
 export function PersonalNoteSheet({
   isEditing,
   savedDescription,
+  cards,
+  today,
   form,
   onChange,
   onSave,
@@ -29,6 +36,8 @@ export function PersonalNoteSheet({
 }: {
   isEditing: boolean
   savedDescription: string
+  cards: CardOption[]
+  today: string
   form: PersonalNoteFormValues
   onChange: (patch: Partial<PersonalNoteFormValues>) => void
   onSave: () => void
@@ -71,6 +80,12 @@ export function PersonalNoteSheet({
           )}
         </div>
         {error && <InlineAlert>{error}</InlineAlert>}
+        <CardPicker
+          cards={cards}
+          value={form.accountId}
+          onChange={(accountId) => onChange({ accountId })}
+          error={fieldErrors.accountId}
+        />
         <Input
           label="Descrição"
           name="description"
@@ -80,21 +95,38 @@ export function PersonalNoteSheet({
         />
         <div className="grid grid-cols-2 gap-3">
           <MoneyInput
-            label="Valor"
+            label="Valor da parcela"
             name="amount"
             value={form.amount}
             onChange={(event) => onChange({ amount: event.target.value })}
             error={fieldErrors.amount}
           />
           <Input
-            label="Data"
-            name="date"
-            type="date"
-            value={form.date}
-            onChange={(event) => onChange({ date: event.target.value })}
-            error={fieldErrors.date}
+            label="Parcelas"
+            name="installmentTotal"
+            inputMode="numeric"
+            value={form.installmentTotal}
+            onChange={(event) => onChange({ installmentTotal: event.target.value.replace(/\D/g, '') })}
+            error={fieldErrors.installmentTotal}
           />
         </div>
+        {Number(form.installmentTotal) > 1 && (
+          <Input
+            label={`Esta é a parcela nº (de ${form.installmentTotal})`}
+            name="installmentNumber"
+            inputMode="numeric"
+            value={form.installmentNumber}
+            onChange={(event) => onChange({ installmentNumber: event.target.value.replace(/\D/g, '') })}
+            error={fieldErrors.installmentNumber}
+          />
+        )}
+        <DateField
+          label={Number(form.installmentTotal) > 1 ? 'Data desta parcela' : 'Data'}
+          value={form.date}
+          today={today}
+          onChange={(date) => onChange({ date })}
+          error={fieldErrors.date}
+        />
         <label className="flex items-center gap-3">
           <input
             type="checkbox"
@@ -102,7 +134,9 @@ export function PersonalNoteSheet({
             onChange={(event) => onChange({ paid: event.target.checked })}
             className="h-5 w-5 accent-[var(--color-primary)]"
           />
-          <span className="font-medium text-ink">Já paguei</span>
+          <span className="font-medium text-ink">
+            {Number(form.installmentTotal) > 1 ? 'Já paguei esta parcela' : 'Já paguei'}
+          </span>
         </label>
         <div className="flex items-center gap-3">
           <Button type="submit" state={isSaving ? 'loading' : 'idle'}>

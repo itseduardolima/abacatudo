@@ -198,25 +198,40 @@ sobra = teto − gasto
 
 Caderno de anotações do User, no lugar do papel. **Não se liga a nada**: não
 entra na fatura, no Meu, no Não é meu, no orçamento nem no Falta pagar, e não
-tem cartão nem pessoa.
+tem pessoa. O cartão é só para o User saber onde a compra caiu.
 
-- Anotação = descrição (obrigatória, até 120 caracteres), valor (centavos,
-  maior que zero) e **data completa** (`AAAA-MM-DD`, em `America/Manaus`;
-  o formulário sugere hoje). O mês da anotação é o da data.
-- **Pago** (`paidAt`) é só status: o User marca e desmarca a qualquer momento,
-  em qualquer mês. Não muda nenhum número fora desta tela.
-- O User cria, edita e apaga (com confirmação; apagar não tem volta). Não há
+- Anotação (`PersonalNote`) = **cartão** (obrigatório, do próprio User e
+  ativo), **descrição** (obrigatória, até 120 caracteres), **valor da parcela**
+  (centavos, maior que zero), **número de parcelas** (1 a 48, padrão 1) e
+  **data completa** da parcela que o User está anotando (`AAAA-MM-DD`, em
+  `America/Manaus`; o formulário sugere hoje).
+- Ao anotar, o User informa **qual parcela é** (padrão 1), como no Não é meu.
+  A API guarda a data da 1ª parcela (`firstDate`) = data informada − (parcela −
+  1. meses.
+- A parcela `n` cai no mês `firstDate + (n − 1)` meses, no mesmo dia; se o mês
+  não tem esse dia, no último dia do mês (31/01 → 28/02). Nada é gravado por
+  mês além do pago.
+- **Pago é por parcela** (`PersonalNotePayment`: anotação + número da parcela).
+  O User marca e desmarca cada parcela a qualquer momento; marcar a 3/10 não
+  muda as outras. É só status: não muda nenhum número fora desta tela.
+- O User cria, edita e apaga. Editar reescreve a compra inteira (todas as
+  parcelas, todas no mesmo cartão); as parcelas pagas que continuam existindo
+  seguem pagas, e as que deixam de existir (menos parcelas) perdem o pago.
+  Apagar remove a compra inteira, com confirmação, e não tem volta. Não há
   arquivar.
-- A lista é por mês, da data mais recente para a mais antiga (empate: a criada
-  por último primeiro).
+- Na edição, o cartão arquivado que já era o da anotação continua aceito.
+- A lista é por mês: as parcelas que caem nele, da data mais recente para a
+  mais antiga (empate: a criada por último primeiro), com o rótulo `n/N` quando
+  há mais de uma parcela.
 
 ### Busca, filtros e totais
 
-- Filtros que se combinam (E): **busca** (texto livre), **status** (todos,
-  pagos, não pagos) e **período** dentro do mês (`de` e `até`, opcionais,
-  inclusivos; fora do mês é recusado).
+- Filtros que se combinam (E): **busca** (texto livre), **status** da parcela
+  (todos, pagas, não pagas) e **período** dentro do mês (`de` e `até`,
+  opcionais, inclusivos, sobre a data da parcela; fora do mês é recusado).
 - A busca segue a mesma normalização do Não é meu (maiúsculas, acentos, `R$`,
-  pontos e espaços) e procura na descrição e no valor (`1.200,00`).
+  pontos e espaços) e procura na descrição, no nome do cartão e no valor da
+  parcela (`1.200,00`).
 - Quem filtra é a API, que devolve as anotações que passam e três totais
   delas: **total**, **pago** e **não pago** (total = pago + não pago). Sem
   filtro, são os do mês inteiro.

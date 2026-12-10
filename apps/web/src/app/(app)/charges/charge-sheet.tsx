@@ -2,12 +2,12 @@
 
 import type { Person } from '@gastos/shared'
 import { Trash2 } from 'lucide-react'
+import { CardPicker } from '@/components/finance/CardPicker'
 import { Button } from '@/components/ui/Button'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { Input } from '@/components/ui/Input'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { BankAvatar } from '@/components/finance/BankAvatar'
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog'
 import type { CardOption, ChargeFormValues } from '@/lib/utils/charge-form'
 import { useModalLock } from '@/hooks/use-modal-lock'
@@ -86,29 +86,12 @@ export function ChargeSheet({
           )}
         </div>
         {error && <InlineAlert>{error}</InlineAlert>}
-        <div>
-          <p className="mb-2 text-sm font-medium text-text">Cartão</p>
-          <div className="flex flex-wrap gap-2">
-            {cards.map((card) => {
-              const isSelected = form.accountId === card.id
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => onChange({ accountId: card.id })}
-                  className={`flex h-9 items-center gap-2 rounded-pill px-3 text-sm font-semibold ${
-                    isSelected ? 'bg-primary text-primary-ink' : 'bg-canvas text-text shadow-hair'
-                  }`}
-                >
-                  <BankAvatar bankLogo={card.bankLogo} fallbackInitial={card.name.charAt(0).toUpperCase()} size={24} />
-                  {card.name}
-                </button>
-              )
-            })}
-          </div>
-          {fieldErrors.accountId && <p className="mt-1.5 text-xs font-medium text-danger">{fieldErrors.accountId}</p>}
-        </div>
+        <CardPicker
+          cards={cards}
+          value={form.accountId}
+          onChange={(accountId) => onChange({ accountId })}
+          error={fieldErrors.accountId}
+        />
         <Input
           label="Descrição"
           name="description"

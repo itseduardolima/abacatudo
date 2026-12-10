@@ -1,7 +1,7 @@
 import {
   dateKeySchema,
   personalNoteInputSchema,
-  personalNoteUpdateSchema,
+  personalNotePaymentInputSchema,
   personalNotesQuerySchema,
 } from './personal-note'
 
@@ -14,20 +14,33 @@ describe('personal note schemas', () => {
     expect(dateKeySchema.safeParse('10/12/2026').success).toBe(false)
   })
 
-  it('entrada apara a descrição e deixa não pago por padrão', () => {
-    expect(personalNoteInputSchema.parse({ description: ' Mercado ', amountCents: 4590, date: '2026-12-10' })).toEqual({
+  const ACCOUNT = '11111111-1111-4111-8111-111111111111'
+
+  it('entrada apara a descrição e usa 1 parcela, parcela 1 e não pago por padrão', () => {
+    expect(
+      personalNoteInputSchema.parse({
+        accountId: ACCOUNT,
+        description: ' Mercado ',
+        amountCents: 4590,
+        date: '2026-12-10',
+      }),
+    ).toEqual({
+      accountId: ACCOUNT,
       description: 'Mercado',
       amountCents: 4590,
+      installmentTotal: 1,
+      installmentNumber: 1,
       date: '2026-12-10',
       paid: false,
     })
   })
 
-  it('entrada rejeita valor zero, descrição vazia ou longa e campo extra', () => {
-    const base = { description: 'X', amountCents: 100, date: '2026-12-10' }
+  it('entrada rejeita valor zero, descrição vazia ou longa, mais de 48 parcelas e campo extra', () => {
+    const base = { accountId: ACCOUNT, description: 'X', amountCents: 100, date: '2026-12-10' }
     expect(personalNoteInputSchema.safeParse({ ...base, amountCents: 0 }).success).toBe(false)
     expect(personalNoteInputSchema.safeParse({ ...base, description: '  ' }).success).toBe(false)
     expect(personalNoteInputSchema.safeParse({ ...base, description: 'x'.repeat(121) }).success).toBe(false)
+    expect(personalNoteInputSchema.safeParse({ ...base, installmentTotal: 49 }).success).toBe(false)
     expect(personalNoteInputSchema.safeParse({ ...base, cardId: 'x' }).success).toBe(false)
   })
 
@@ -36,6 +49,7 @@ describe('personal note schemas', () => {
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.error.flatten().fieldErrors).toEqual({
+        accountId: ['Escolha o cartão.'],
         description: ['Informe uma descrição.'],
         amountCents: ['Informe um valor maior que zero.'],
         date: ['Informe a data.'],
@@ -43,9 +57,13 @@ describe('personal note schemas', () => {
     }
   })
 
-  it('edição aceita só marcar pago', () => {
-    expect(personalNoteUpdateSchema.parse({ paid: true })).toEqual({ paid: true })
-    expect(personalNoteUpdateSchema.safeParse({ paid: 'sim' }).success).toBe(false)
+  it('pago por parcela exige o número da parcela', () => {
+    expect(personalNotePaymentInputSchema.parse({ installmentNumber: 3, paid: true })).toEqual({
+      installmentNumber: 3,
+      paid: true,
+    })
+    expect(personalNotePaymentInputSchema.safeParse({ paid: true }).success).toBe(false)
+    expect(personalNotePaymentInputSchema.safeParse({ installmentNumber: 0, paid: true }).success).toBe(false)
   })
 
   it('filtros aceitam status conhecido e recusam parâmetro desconhecido', () => {

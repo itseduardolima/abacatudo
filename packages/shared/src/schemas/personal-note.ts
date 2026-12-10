@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { centsSchema, idSchema, monthKeySchema } from './common'
+import { bankLogoSchema } from './account'
+import { MAX_INSTALLMENTS } from './charge'
 
 export const dateKeySchema = z
   .string({ required_error: 'Informe a data.' })
@@ -11,6 +13,7 @@ export const dateKeySchema = z
 
 export const personalNoteInputSchema = z
   .object({
+    accountId: z.string({ required_error: 'Escolha o cartão.' }).uuid('Escolha o cartão.'),
     description: z
       .string({ required_error: 'Informe uma descrição.' })
       .trim()
@@ -20,27 +23,34 @@ export const personalNoteInputSchema = z
       .number({ required_error: 'Informe um valor maior que zero.' })
       .int()
       .positive('Informe um valor maior que zero.'),
+    installmentTotal: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_INSTALLMENTS, `No máximo ${MAX_INSTALLMENTS} parcelas.`)
+      .default(1),
+    installmentNumber: z.number().int().min(1).default(1),
     date: dateKeySchema,
     paid: z.boolean().default(false),
   })
   .strict()
 export type PersonalNoteInput = z.infer<typeof personalNoteInputSchema>
 
-export const personalNoteUpdateSchema = z
-  .object({
-    description: personalNoteInputSchema.shape.description.optional(),
-    amountCents: personalNoteInputSchema.shape.amountCents.optional(),
-    date: dateKeySchema.optional(),
-    paid: z.boolean().optional(),
-  })
+export const personalNotePaymentInputSchema = z
+  .object({ installmentNumber: z.number().int().min(1), paid: z.boolean() })
   .strict()
-export type PersonalNoteUpdate = z.infer<typeof personalNoteUpdateSchema>
+export type PersonalNotePaymentInput = z.infer<typeof personalNotePaymentInputSchema>
 
 export const personalNoteSchema = z
   .object({
     id: idSchema,
+    accountId: idSchema,
+    accountName: z.string(),
+    bankLogo: bankLogoSchema.nullable(),
     description: z.string(),
     amountCents: centsSchema,
+    installmentNumber: z.number().int().positive(),
+    installmentTotal: z.number().int().positive(),
     date: dateKeySchema,
     paid: z.boolean(),
   })

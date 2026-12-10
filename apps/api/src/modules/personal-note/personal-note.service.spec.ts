@@ -1,167 +1,203 @@
-import type { PersonalNote as PersonalNoteRow } from '@prisma/client'
 import { DomainError, NotFoundError } from '../../common/errors/domain.error'
+import type { AccountRepository } from '../account/account.repository'
+import { shiftDateKey } from './personal-note.mapper'
 import { PersonalNoteService } from './personal-note.service'
-import type { PersonalNoteRepository } from './personal-note.repository'
+import type { PersonalNoteRepository, PersonalNoteWithDetails } from './personal-note.repository'
 
-function repoMock() {
-  return {
-    findMany: jest.fn().mockResolvedValue([]),
+const ACCOUNT = '11111111-1111-4111-8111-111111111111'
+
+function setup() {
+  const repo = {
+    findStartedBetween: jest.fn().mockResolvedValue([]),
     findById: jest.fn(),
     create: jest.fn(),
-    update: jest.fn().mockResolvedValue({ count: 1 }),
+    replace: jest.fn().mockResolvedValue(true),
+    setPaid: jest.fn().mockResolvedValue(undefined),
     delete: jest.fn().mockResolvedValue({ count: 1 }),
   } as unknown as jest.Mocked<PersonalNoteRepository>
+  const accounts = {
+    findById: jest.fn().mockResolvedValue({ id: ACCOUNT, archivedAt: null }),
+  } as unknown as jest.Mocked<AccountRepository>
+  return { repo, accounts, service: new PersonalNoteService(repo, accounts) }
 }
 
-function row(overrides: Partial<PersonalNoteRow> = {}): PersonalNoteRow {
+function row(overrides: Partial<PersonalNoteWithDetails> = {}): PersonalNoteWithDetails {
   return {
     id: 'note-1',
     userId: 'user-1',
+    accountId: ACCOUNT,
     description: 'Mercado',
     amountCents: 4590,
-    date: new Date('2026-12-10T00:00:00.000Z'),
-    paidAt: null,
+    installmentTotal: 1,
+    firstDate: new Date('2026-12-10T00:00:00.000Z'),
     createdAt: new Date('2026-12-10T12:00:00.000Z'),
     updatedAt: new Date('2026-12-10T12:00:00.000Z'),
+    account: { name: 'Nubank', bankLogo: 'nubank' },
+    payments: [],
     ...overrides,
   }
 }
 
+const input = {
+  accountId: ACCOUNT,
+  description: 'Fone',
+  amountCents: 12000,
+  installmentTotal: 10,
+  installmentNumber: 3,
+  date: '2026-12-10',
+  paid: false,
+}
+
+describe('shiftDateKey', () => {
+  it('mantém o dia e usa o último dia quando o mês não tem esse dia', () => {
+    expect(shiftDateKey('2026-12-10', 2)).toBe('2027-02-10')
+    expect(shiftDateKey('2027-01-31', 1)).toBe('2027-02-28')
+    expect(shiftDateKey('2028-01-31', 1)).toBe('2028-02-29')
+    expect(shiftDateKey('2026-12-10', -2)).toBe('2026-10-10')
+  })
+})
+
 describe('PersonalNoteService', () => {
-  it('list: busca o mês inteiro do usuário e devolve a data sem escorregar o dia', async () => {
-    const repo = repoMock()
-    repo.findMany.mockResolvedValue([row({ date: new Date('2026-12-31T00:00:00.000Z') })])
-
-    const result = await new PersonalNoteService(repo).list('user-1', { month: '2026-12' })
-
-    expect(repo.findMany).toHaveBeenCalledWith('user-1', {
-      from: new Date('2026-12-01T00:00:00.000Z'),
-      to: new Date('2026-12-31T00:00:00.000Z'),
-      paid: undefined,
-    })
-    expect(result.notes.map((note) => note.date)).toEqual(['2026-12-31'])
-  })
-
-  it('list: fevereiro termina no último dia certo', async () => {
-    const repo = repoMock()
-    await new PersonalNoteService(repo).list('user-1', { month: '2028-02' })
-    expect(repo.findMany).toHaveBeenCalledWith(
-      'user-1',
-      expect.objectContaining({ to: new Date('2028-02-29T00:00:00.000Z') }),
-    )
-  })
-
-  it('list: passa período e status para o banco', async () => {
-    const repo = repoMock()
-    await new PersonalNoteService(repo).list('user-1', {
-      month: '2026-12',
-      from: '2026-12-05',
-      to: '2026-12-20',
-      status: 'unpaid',
-    })
-    expect(repo.findMany).toHaveBeenCalledWith('user-1', {
-      from: new Date('2026-12-05T00:00:00.000Z'),
-      to: new Date('2026-12-20T00:00:00.000Z'),
-      paid: false,
-    })
-  })
-
-  it('list: busca por descrição sem acento e por valor, com totais do que passou', async () => {
-    const repo = repoMock()
-    repo.findMany.mockResolvedValue([
-      row({ id: 'a', description: 'Farmácia', amountCents: 3790, paidAt: new Date() }),
-      row({ id: 'b', description: 'Mercado', amountCents: 120000 }),
-      row({ id: 'c', description: 'Padaria', amountCents: 1500 }),
+  it('list: busca as compras que podem ter parcela no mês e mostra a parcela certa', async () => {
+    const { repo, service } = setup()
+    repo.findStartedBetween.mockResolvedValue([
+      row({ installmentTotal: 10, firstDate: new Date('2026-10-31T00:00:00.000Z') }),
+      row({ id: 'old', installmentTotal: 2, firstDate: new Date('2026-01-05T00:00:00.000Z') }),
     ])
-    const service = new PersonalNoteService(repo)
 
-    const byText = await service.list('user-1', { month: '2026-12', q: 'FARMACIA' })
-    expect(byText.notes.map((note) => note.id)).toEqual(['a'])
+    const result = await service.list('user-1', { month: '2026-11' })
 
-    const byValue = await service.list('user-1', { month: '2026-12', q: 'R$ 1.200' })
-    expect(byValue.notes.map((note) => note.id)).toEqual(['b'])
-
-    const all = await service.list('user-1', { month: '2026-12' })
-    expect(all).toMatchObject({ totalCents: 125290, paidCents: 3790, unpaidCents: 121500 })
+    expect(repo.findStartedBetween).toHaveBeenCalledWith(
+      'user-1',
+      new Date('2022-12-01T00:00:00.000Z'),
+      new Date('2026-12-01T00:00:00.000Z'),
+    )
+    expect(result.notes.map((note) => [note.id, note.installmentNumber, note.date])).toEqual([
+      ['note-1', 2, '2026-11-30'],
+    ])
   })
 
-  it('list: recusa período fora do mês e invertido', async () => {
-    const service = new PersonalNoteService(repoMock())
+  it('list: pago é por parcela, e os totais seguem a parcela do mês', async () => {
+    const { repo, service } = setup()
+    repo.findStartedBetween.mockResolvedValue([
+      row({
+        installmentTotal: 3,
+        firstDate: new Date('2026-11-10T00:00:00.000Z'),
+        payments: [{ installmentNumber: 1 }],
+      }),
+      row({ id: 'n2', amountCents: 1000, payments: [{ installmentNumber: 1 }] }),
+    ])
+
+    const result = await service.list('user-1', { month: '2026-12' })
+
+    expect(result.notes.map((note) => [note.id, note.installmentNumber, note.paid])).toEqual([
+      ['note-1', 2, false],
+      ['n2', 1, true],
+    ])
+    expect(result).toMatchObject({ totalCents: 5590, paidCents: 1000, unpaidCents: 4590 })
+  })
+
+  it('list: filtra por status, período sobre a data da parcela e busca no cartão', async () => {
+    const { repo, service } = setup()
+    repo.findStartedBetween.mockResolvedValue([
+      row({ id: 'a', firstDate: new Date('2026-12-05T00:00:00.000Z'), payments: [{ installmentNumber: 1 }] }),
+      row({ id: 'b', firstDate: new Date('2026-12-20T00:00:00.000Z'), account: { name: 'Inter', bankLogo: null } }),
+    ])
+
+    const unpaid = await service.list('user-1', { month: '2026-12', status: 'unpaid' })
+    const period = await service.list('user-1', { month: '2026-12', from: '2026-12-10' })
+    const byCard = await service.list('user-1', { month: '2026-12', q: 'inter' })
+
+    expect(unpaid.notes.map((note) => note.id)).toEqual(['b'])
+    expect(period.notes.map((note) => note.id)).toEqual(['b'])
+    expect(byCard.notes.map((note) => note.id)).toEqual(['b'])
+  })
+
+  it('list: recusa período fora do mês ou invertido', async () => {
+    const { service } = setup()
     await expect(service.list('user-1', { month: '2026-12', from: '2026-11-30' })).rejects.toMatchObject({
       code: 'PERIOD_OUTSIDE_MONTH',
-      details: { field: 'from' },
     })
     await expect(
-      service.list('user-1', { month: '2026-12', from: '2026-12-20', to: '2026-12-05' }),
+      service.list('user-1', { month: '2026-12', from: '2026-12-20', to: '2026-12-10' }),
     ).rejects.toBeInstanceOf(DomainError)
   })
 
-  it('create: grava a data em UTC e paidAt só quando pago', async () => {
-    const repo = repoMock()
-    repo.create.mockImplementation(async (_userId, data) => row({ ...data }))
-    const service = new PersonalNoteService(repo)
-
-    const unpaid = await service.create('user-1', {
-      description: 'Mercado',
-      amountCents: 4590,
-      date: '2026-12-10',
-      paid: false,
-    })
-    expect(repo.create).toHaveBeenLastCalledWith(
-      'user-1',
-      expect.objectContaining({ date: new Date('2026-12-10T00:00:00.000Z'), paidAt: null }),
+  it('create: guarda a data da 1ª parcela e o pago só da parcela anotada', async () => {
+    const { repo, service } = setup()
+    repo.create.mockResolvedValue(
+      row({
+        installmentTotal: 10,
+        firstDate: new Date('2026-10-10T00:00:00.000Z'),
+        payments: [{ installmentNumber: 3 }],
+      }),
     )
-    expect(unpaid.paid).toBe(false)
 
-    const paid = await service.create('user-1', {
-      description: 'Mercado',
-      amountCents: 4590,
-      date: '2026-12-10',
-      paid: true,
+    const note = await service.create('user-1', { ...input, paid: true })
+
+    expect(repo.create).toHaveBeenCalledWith(
+      'user-1',
+      expect.objectContaining({
+        accountId: ACCOUNT,
+        installmentTotal: 10,
+        firstDate: new Date('2026-10-10T00:00:00.000Z'),
+      }),
+      3,
+    )
+    expect(note).toMatchObject({ installmentNumber: 3, installmentTotal: 10, date: '2026-12-10', paid: true })
+  })
+
+  it('create: recusa parcela maior que o total e cartão de outro usuário ou arquivado', async () => {
+    const { accounts, service } = setup()
+    await expect(service.create('user-1', { ...input, installmentNumber: 11 })).rejects.toMatchObject({
+      code: 'INSTALLMENT_OUT_OF_RANGE',
     })
-    expect(paid.paid).toBe(true)
+    accounts.findById.mockResolvedValueOnce(null)
+    await expect(service.create('user-1', input)).rejects.toBeInstanceOf(NotFoundError)
+    accounts.findById.mockResolvedValueOnce({ id: ACCOUNT, archivedAt: new Date() } as never)
+    await expect(service.create('user-1', input)).rejects.toBeInstanceOf(NotFoundError)
   })
 
-  it('update: marcar pago mantém o resto e não troca a data de pagamento já gravada', async () => {
-    const repo = repoMock()
-    const paidAt = new Date('2026-12-01T10:00:00.000Z')
-    repo.findById.mockResolvedValue(row({ paidAt }))
+  it('update: reescreve a compra, aceita o cartão arquivado que já era dela e grava o pago da parcela', async () => {
+    const { repo, accounts, service } = setup()
+    repo.findById.mockResolvedValue(row({ installmentTotal: 10, firstDate: new Date('2026-10-10T00:00:00.000Z') }))
+    accounts.findById.mockResolvedValue({ id: ACCOUNT, archivedAt: new Date() } as never)
 
-    const result = await new PersonalNoteService(repo).update('user-1', 'note-1', { paid: true })
+    await service.update('user-1', 'note-1', { ...input, paid: true })
 
-    expect(repo.update).toHaveBeenCalledWith('user-1', 'note-1', {
-      description: 'Mercado',
-      amountCents: 4590,
-      date: new Date('2026-12-10T00:00:00.000Z'),
-      paidAt,
+    expect(repo.replace).toHaveBeenCalledWith(
+      'user-1',
+      'note-1',
+      expect.objectContaining({ firstDate: new Date('2026-10-10T00:00:00.000Z') }),
+      3,
+      true,
+    )
+  })
+
+  it('setPaid: marca uma parcela e recusa parcela que não existe', async () => {
+    const { repo, service } = setup()
+    repo.findById.mockResolvedValue(row({ installmentTotal: 3, payments: [{ installmentNumber: 2 }] }))
+
+    const note = await service.setPaid('user-1', 'note-1', { installmentNumber: 2, paid: true })
+
+    expect(repo.setPaid).toHaveBeenCalledWith('user-1', 'note-1', 2, true)
+    expect(note).toMatchObject({ installmentNumber: 2, paid: true })
+    await expect(service.setPaid('user-1', 'note-1', { installmentNumber: 4, paid: true })).rejects.toMatchObject({
+      code: 'INSTALLMENT_OUT_OF_RANGE',
     })
-    expect(result).toEqual({ id: 'note-1', description: 'Mercado', amountCents: 4590, date: '2026-12-10', paid: true })
   })
 
-  it('update: desmarcar pago limpa paidAt', async () => {
-    const repo = repoMock()
-    repo.findById.mockResolvedValue(row({ paidAt: new Date() }))
-    const result = await new PersonalNoteService(repo).update('user-1', 'note-1', { paid: false })
-    expect(repo.update).toHaveBeenCalledWith('user-1', 'note-1', expect.objectContaining({ paidAt: null }))
-    expect(result.paid).toBe(false)
-  })
-
-  it('isolamento: anotação de outro usuário dá 404 ao editar e apagar', async () => {
-    const repo = repoMock()
+  it('isolamento: anotação de outro usuário dá 404 em editar, marcar pago e apagar', async () => {
+    const { repo, service } = setup()
     repo.findById.mockResolvedValue(null)
     repo.delete.mockResolvedValue({ count: 0 })
-    const service = new PersonalNoteService(repo)
 
-    await expect(service.update('user-2', 'note-1', { paid: true })).rejects.toBeInstanceOf(NotFoundError)
-    expect(repo.findById).toHaveBeenCalledWith('user-2', 'note-1')
-    expect(repo.update).not.toHaveBeenCalled()
+    await expect(service.update('user-2', 'note-1', input)).rejects.toBeInstanceOf(NotFoundError)
+    await expect(service.setPaid('user-2', 'note-1', { installmentNumber: 1, paid: true })).rejects.toBeInstanceOf(
+      NotFoundError,
+    )
     await expect(service.remove('user-2', 'note-1')).rejects.toBeInstanceOf(NotFoundError)
-    expect(repo.delete).toHaveBeenCalledWith('user-2', 'note-1')
-  })
-
-  it('isolamento: a lista sempre consulta só o usuário da request', async () => {
-    const repo = repoMock()
-    await new PersonalNoteService(repo).list('user-2', { month: '2026-12' })
-    expect(repo.findMany).toHaveBeenCalledWith('user-2', expect.anything())
+    expect(repo.findById).toHaveBeenCalledWith('user-2', 'note-1')
+    expect(repo.setPaid).not.toHaveBeenCalled()
   })
 })

@@ -19,9 +19,9 @@ export function usePersonalNotes(month: string, filter: PersonalNoteFilter) {
 export function useSavePersonalNote() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, input }: { id: string | null; input: Partial<PersonalNoteRequest> }) =>
+    mutationFn: ({ id, input }: { id: string | null; input: PersonalNoteRequest }) =>
       apiRequest(id ? `/personal-notes/${id}` : '/personal-notes', {
-        method: id ? 'PATCH' : 'POST',
+        method: id ? 'PUT' : 'POST',
         body: input,
         schema: personalNoteSchema,
       }),
@@ -32,8 +32,12 @@ export function useSavePersonalNote() {
 export function useTogglePersonalNotePaid() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, paid }: { id: string; paid: boolean }) =>
-      apiRequest(`/personal-notes/${id}`, { method: 'PATCH', body: { paid }, schema: personalNoteSchema }),
+    mutationFn: ({ id, installmentNumber, paid }: { id: string; installmentNumber: number; paid: boolean }) =>
+      apiRequest(`/personal-notes/${id}/payment`, {
+        method: 'PATCH',
+        body: { installmentNumber, paid },
+        schema: personalNoteSchema,
+      }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: PERSONAL_NOTES_QUERY_KEY }),
   })
 }
