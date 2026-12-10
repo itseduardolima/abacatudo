@@ -1,13 +1,13 @@
 'use client'
 
 import { Trash2 } from 'lucide-react'
-import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { Input } from '@/components/ui/Input'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import type { PersonalNoteFormValues } from '@/lib/utils/personal-note-form'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 export type PersonalNoteFieldErrors = Partial<Record<'description' | 'amount' | 'date', string>>
 
@@ -40,19 +40,7 @@ export function PersonalNoteSheet({
   fieldErrors: PersonalNoteFieldErrors
   error: string | null
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      if (confirmingDelete) onCancelDelete()
-      else onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose, onCancelDelete, confirmingDelete])
+  useModalLock(() => (confirmingDelete ? onCancelDelete() : onClose()))
 
   return (
     <div className="fixed inset-0 z-40">

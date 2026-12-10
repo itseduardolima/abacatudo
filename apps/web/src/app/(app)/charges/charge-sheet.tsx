@@ -2,7 +2,6 @@
 
 import type { Person } from '@gastos/shared'
 import { Trash2 } from 'lucide-react'
-import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { Input } from '@/components/ui/Input'
@@ -11,6 +10,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { BankAvatar } from '@/components/finance/BankAvatar'
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog'
 import type { CardOption, ChargeFormValues } from '@/lib/utils/charge-form'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 export type ChargeFieldErrors = Partial<
   Record<'accountId' | 'description' | 'amount' | 'installmentTotal' | 'installmentNumber' | 'personIds', string>
@@ -53,19 +53,7 @@ export function ChargeSheet({
   fieldErrors: ChargeFieldErrors
   error: string | null
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      if (confirmingDelete) onCancelDelete()
-      else onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose, onCancelDelete, confirmingDelete])
+  useModalLock(() => (confirmingDelete ? onCancelDelete() : onClose()))
 
   const selected = people.filter((person) => form.personIds.includes(person.id))
 

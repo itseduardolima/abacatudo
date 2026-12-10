@@ -1,11 +1,11 @@
 'use client'
 
 import type { PersonStatement } from '@gastos/shared'
-import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { MoneyText } from '@/components/finance/MoneyText'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 export function StatementsSheet({
   statements,
@@ -26,17 +26,7 @@ export function StatementsSheet({
   onCopy: (personId: string, text: string) => void
   onClose: () => void
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useModalLock(onClose)
 
   return (
     <div className="fixed inset-0 z-40">
