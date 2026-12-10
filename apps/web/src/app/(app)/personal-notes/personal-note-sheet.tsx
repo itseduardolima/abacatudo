@@ -13,6 +13,7 @@ export type PersonalNoteFieldErrors = Partial<Record<'description' | 'amount' | 
 
 export function PersonalNoteSheet({
   isEditing,
+  savedDescription,
   form,
   onChange,
   onSave,
@@ -27,6 +28,7 @@ export function PersonalNoteSheet({
   error,
 }: {
   isEditing: boolean
+  savedDescription: string
   form: PersonalNoteFormValues
   onChange: (patch: Partial<PersonalNoteFormValues>) => void
   onSave: () => void
@@ -114,7 +116,7 @@ export function PersonalNoteSheet({
       {confirmingDelete && (
         <ConfirmDeleteDialog
           title="Apagar o gasto?"
-          message={`“${form.description}” sai das suas anotações. Não dá para desfazer.`}
+          message={`“${savedDescription}” sai das suas anotações. Não dá para desfazer.`}
           isDeleting={isDeleting}
           onConfirm={onConfirmDelete}
           onCancel={onCancelDelete}

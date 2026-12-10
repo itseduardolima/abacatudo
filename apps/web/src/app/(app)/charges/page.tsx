@@ -97,6 +97,7 @@ export default function ChargesPage() {
       {page.isSheetOpen && (
         <ChargeSheet
           isEditing={page.isEditing}
+          savedDescription={page.savedDescription}
           form={page.form}
           people={page.people}
           cards={page.cards}

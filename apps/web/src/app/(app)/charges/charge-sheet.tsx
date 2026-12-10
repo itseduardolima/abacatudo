@@ -18,6 +18,7 @@ export type ChargeFieldErrors = Partial<
 
 export function ChargeSheet({
   isEditing,
+  savedDescription,
   form,
   people,
   cards,
@@ -36,6 +37,7 @@ export function ChargeSheet({
   error,
 }: {
   isEditing: boolean
+  savedDescription: string
   form: ChargeFormValues
   people: Person[]
   cards: CardOption[]
@@ -201,7 +203,7 @@ export function ChargeSheet({
       {confirmingDelete && (
         <ConfirmDeleteDialog
           title="Apagar a compra?"
-          message={`Todas as parcelas de “${form.description}” saem de todos os meses. Não dá para desfazer.`}
+          message={`Todas as parcelas de “${savedDescription}” saem de todos os meses. Não dá para desfazer.`}
           isDeleting={isDeleting}
           onConfirm={onConfirmDelete}
           onCancel={onCancelDelete}

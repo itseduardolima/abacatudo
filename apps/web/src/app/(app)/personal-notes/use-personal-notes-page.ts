@@ -123,6 +123,7 @@ export function usePersonalNotesPage() {
     changeFilter: (patch: Partial<PersonalNoteFilter>) => setFilter((current) => ({ ...current, ...patch })),
     isSheetOpen,
     isEditing: editing !== null,
+    savedDescription: editing?.description ?? '',
     form,
     openNew: () => open(null),
     openNote: (note: PersonalNote) => open(note),

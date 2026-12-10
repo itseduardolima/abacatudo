@@ -162,6 +162,7 @@ export function useChargesPage() {
     statementsSheet,
     isSheetOpen,
     isEditing: editing !== null,
+    savedDescription: editing?.description ?? '',
     form,
     people: selectablePeople,
     cards,

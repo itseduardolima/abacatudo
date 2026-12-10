@@ -7,13 +7,14 @@ function mountSheet(extra: Partial<Parameters<typeof PersonalNoteSheet>[0]> = {}
   cy.mount(
     <PersonalNoteSheet
       isEditing={false}
+      savedDescription="Mercado"
       form={form}
       onChange={cy.stub().as('change')}
       onSave={cy.stub().as('save')}
       onDelete={cy.stub().as('delete')}
       onConfirmDelete={cy.stub().as('confirmDelete')}
       onCancelDelete={cy.stub().as('cancelDelete')}
-      onClose={cy.stub()}
+      onClose={cy.stub().as('close')}
       isSaving={false}
       isDeleting={false}
       confirmingDelete={false}
@@ -54,6 +55,24 @@ describe('PersonalNoteSheet', () => {
     mountSheet({ isEditing: true })
     cy.get('[aria-label="Apagar o gasto"]').click()
     cy.get('@delete').should('have.been.calledOnce')
+  })
+
+  it('o modal de apagar usa a descrição salva, mesmo com o campo vazio', () => {
+    mountSheet({ isEditing: true, confirmingDelete: true, form: { ...form, description: '' } })
+    cy.get('[role=alertdialog]').should('contain.text', '“Mercado”')
+  })
+
+  it('Esc fecha o formulário', () => {
+    mountSheet()
+    cy.get('input[name=description]').type('{esc}')
+    cy.get('@close').should('have.been.calledOnce')
+  })
+
+  it('Esc com o modal aberto fecha só o modal', () => {
+    mountSheet({ isEditing: true, confirmingDelete: true })
+    cy.get('input[name=description]').focus().type('{esc}', { force: true })
+    cy.get('@cancelDelete').should('have.been.calledOnce')
+    cy.get('@close').should('not.have.been.called')
   })
 
   it('confirma ou cancela o apagar', () => {

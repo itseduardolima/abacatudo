@@ -99,6 +99,7 @@ export default function PersonalNotesPage() {
       {page.isSheetOpen && (
         <PersonalNoteSheet
           isEditing={page.isEditing}
+          savedDescription={page.savedDescription}
           form={page.form}
           onChange={page.change}
           onSave={page.save}
