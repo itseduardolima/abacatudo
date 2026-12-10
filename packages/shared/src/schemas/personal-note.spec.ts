@@ -31,6 +31,18 @@ describe('personal note schemas', () => {
     expect(personalNoteInputSchema.safeParse({ ...base, cardId: 'x' }).success).toBe(false)
   })
 
+  it('campos faltando têm mensagem em português', () => {
+    const result = personalNoteInputSchema.safeParse({})
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors).toEqual({
+        description: ['Informe uma descrição.'],
+        amountCents: ['Informe um valor maior que zero.'],
+        date: ['Informe a data.'],
+      })
+    }
+  })
+
   it('edição aceita só marcar pago', () => {
     expect(personalNoteUpdateSchema.parse({ paid: true })).toEqual({ paid: true })
     expect(personalNoteUpdateSchema.safeParse({ paid: 'sim' }).success).toBe(false)

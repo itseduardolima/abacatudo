@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { centsSchema, idSchema, monthKeySchema } from './common'
 
 export const dateKeySchema = z
-  .string()
+  .string({ required_error: 'Informe a data.' })
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida (esperado AAAA-MM-DD).')
   .refine((value) => {
     const date = new Date(`${value}T00:00:00Z`)
@@ -11,8 +11,15 @@ export const dateKeySchema = z
 
 export const personalNoteInputSchema = z
   .object({
-    description: z.string().trim().min(1, 'Informe uma descrição.').max(120, 'No máximo 120 caracteres.'),
-    amountCents: centsSchema.positive('Informe um valor maior que zero.'),
+    description: z
+      .string({ required_error: 'Informe uma descrição.' })
+      .trim()
+      .min(1, 'Informe uma descrição.')
+      .max(120, 'No máximo 120 caracteres.'),
+    amountCents: z
+      .number({ required_error: 'Informe um valor maior que zero.' })
+      .int()
+      .positive('Informe um valor maior que zero.'),
     date: dateKeySchema,
     paid: z.boolean().default(false),
   })
