@@ -48,7 +48,8 @@ dele valem o visual e os componentes. As telas atuais (decisão de
    display lima, teto e sobra (sem ritmo nem valor por dia); "Falta pagar";
    faturas do mês (um cartão por linha, total digitado, Meu do cartão quando
    há anotação nele, quanto já foi pago ou "paga"; tocar abre o sheet para
-   digitar o total e quanto já pagou, com "Paguei tudo"); gastos fixos. O total por pessoa fica só no "Não é meu".
+   digitar o total, ver a lista de pagamentos, lançar um pagamento (valor e
+   data no calendário próprio), apagar um e "Paguei o resto"); gastos fixos. O total por pessoa fica só no "Não é meu".
 2. **Não é meu** (`/charges`): seletor de mês, total do mês (ou filtrado, vindo
    da API), busca e filtros de cartão e pessoa, lista das anotações com o
    cartão, as pessoas e a parcela `n/N`; "Anotar" abre o bottom sheet (cartão,

@@ -117,7 +117,8 @@ Vocabulário fixo de domínio:
 | Usuário                    | `User`                                                                       |
 | Pessoa (eu / familiar)     | `Person` (`isSelf`)                                                          |
 | Cartão                     | `Account` (só `name` e `bankLogo`)                                           |
-| Fatura do mês              | `Invoice` (`month`, `totalCents`, `paidCents`)                               |
+| Fatura do mês              | `Invoice` (`month`, `totalCents`)                                            |
+| Pagamento de fatura        | `InvoicePayment` (`invoiceId`, `date`, `amountCents`)                        |
 | Não é meu (compra anotada) | `Charge` (`amountCents` por parcela, `installmentTotal`, `firstMonth`)       |
 | Divisão de compra          | `Split` (fatia de uma `Charge` para uma `Person`)                            |
 | Meu / não é meu            | `mine` / `notMine` (`totalCents`, `notMineCents`, `mineCents`)               |

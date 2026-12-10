@@ -17,15 +17,18 @@ sem conta de dinheiro no frontend) — não quando o código só "existe".
 
 ## Adiantamento de fatura
 
-Pagar a fatura em partes: a fatura guarda quanto já foi pago (`paidCents`) em
-vez de só "paga". Regras no spec 03 § Fatura do mês e § Orçamento mensal.
+Pagar a fatura em partes: cada pagamento é registrado (data e valor) e o já
+pago é a soma. Regras no spec 03 § Fatura do mês e § Orçamento mensal.
 
 - [x] Specs 00, 03, 04, 06 e `CLAUDE.md`
-- [ ] Banco e shared: `paidCents` no lugar de `paidAt` (migration preserva as
-      faturas pagas)
-- [ ] API: salvar o valor pago (até o total), "paga" derivada e o novo Falta
-      pagar; testes
-- [ ] Web: sheet com "Já paguei R$" e "Paguei tudo"; linha mostra o pago
+- [x] Banco, shared e API do valor pago (`paidCents`), "paga" derivada e o
+      novo Falta pagar (primeira versão, substituída pela lista)
+- [ ] Banco e shared: tabela `InvoicePayment` no lugar de `paidCents`
+      (migration vira cada valor pago em um pagamento)
+- [ ] API: listar, lançar e apagar pagamentos, já pago = soma, nunca acima do
+      total; testes com dois usuários
+- [ ] Web: lista de pagamentos no sheet, lançar com data, apagar, "Paguei o
+      resto"; linha mostra o pago
 - [ ] Deploy pelo merge
 
 ## Meus gastos (anotações pessoais)

@@ -68,7 +68,7 @@ a um `User`, isolado por RLS (ver [08-seguranca](./08-seguranca.md) § 1). Não
 | User      | Quem tem conta no sistema (login). Dados isolados dos demais Users           |
 | Person    | Quem gastou: o próprio User (`isSelf`, "Eu") ou um familiar. Não faz login   |
 | Account   | Cartão de crédito: só nome e logo                                            |
-| Invoice   | Fatura de um cartão num mês: total digitado e quanto já foi pago             |
+| Invoice   | Fatura de um cartão num mês: total digitado e os pagamentos feitos           |
 | Charge    | Compra anotada como "não é meu", com parcelas                                |
 | Split     | Fatia de uma Charge para uma Person; a soma fecha no valor da parcela        |
 | Meu       | Fatura do mês − Não é meu                                                    |

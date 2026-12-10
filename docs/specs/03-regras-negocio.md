@@ -86,11 +86,18 @@ fechamento e vencimento de cartão.
   fechamento.
 - O User digita o **total** (`totalCents`, ≥ 0) e pode atualizar quantas vezes
   quiser enquanto a fatura está aberta. Fatura não digitada vale zero.
-- O User informa **quanto já pagou** da fatura (`paidCents`, de 0 até o
-  total). Adiantamento em partes é só atualizar esse valor com a soma do que
-  já foi pago; "Paguei tudo" preenche o total. A API recusa valor pago maior
-  que o total da fatura.
-- A fatura está **paga** quando o total é maior que zero e o valor pago chega
+- O User registra cada **pagamento** da fatura (`InvoicePayment`: data e
+  valor > 0). Adiantamento em partes é um pagamento por vez; a lista fica como
+  registro, da data mais recente para a mais antiga. A data vem com hoje e
+  pode ser trocada.
+- **Já pago** = soma dos pagamentos da fatura (backend). A API recusa um
+  pagamento que faria o já pago passar do total, e recusa baixar o total para
+  menos do que já foi pago.
+- "Paguei o resto" registra um pagamento com o que falta (total − já pago),
+  na data de hoje.
+- O User apaga um pagamento lançado errado (com confirmação); não há editar:
+  corrigir é apagar e lançar de novo.
+- A fatura está **paga** quando o total é maior que zero e o já pago chega
   ao total. Pagar não muda nenhum gasto; só reduz o "Falta pagar".
 - Qualquer mês pode ser editado (corrigir um total antigo é legítimo).
 

@@ -62,8 +62,8 @@ na verdade, "atualizar o spec" (avisar o usuário).
 - **Nenhuma integração bancária nem IA.** Não reintroduzir Pluggy, import de
   extrato, categorias, relatórios ou LLM sem atualizar o spec 00 junto.
 - **Fatura é digitada, não calculada.** `Invoice` = cartão + mês (`AAAA-MM`)
-  com o total copiado do app do banco e quanto já foi pago (adiantamento em
-  partes é atualizar esse valor). Cartão é só nome e logo: sem
+  com o total copiado do app do banco e a lista de pagamentos feitos
+  (adiantamento em partes é um pagamento por vez; já pago = soma). Cartão é só nome e logo: sem
   fechamento, vencimento ou ciclo. (spec 03 § Fatura do mês)
 - **Gasto de terceiros no meu cartão é subtraído; a cobrança é só uma mensagem
   manual.** O User anota o que não é dele (`Charge`, com parcelas e `Split`
