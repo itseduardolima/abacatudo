@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { personalNoteSchema, personalNotesResponseSchema } from '@gastos/shared'
 import { z } from 'zod'
 import { apiRequest } from '@/lib/api-client'
@@ -12,7 +12,7 @@ export function usePersonalNotes(month: string, filter: PersonalNoteFilter) {
   return useQuery({
     queryKey: [...PERSONAL_NOTES_QUERY_KEY, query],
     queryFn: () => apiRequest(`/personal-notes?${query}`, { schema: personalNotesResponseSchema }),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous) => (previous?.month === month ? previous : undefined),
   })
 }
 

@@ -29,7 +29,8 @@ export function usePersonalNotesPage() {
   const deleteNote = useDeletePersonalNote()
 
   const [filter, setFilter] = useState<PersonalNoteFilter>(EMPTY_PERSONAL_NOTE_FILTER)
-  const debouncedQuery = useDebouncedValue(filter.query, 300)
+  const typedQuery = useDebouncedValue(filter.query, 300)
+  const debouncedQuery = filter.query === '' ? '' : typedQuery
   const notes = usePersonalNotes(month, { ...filter, query: debouncedQuery })
 
   const [editing, setEditing] = useState<PersonalNote | null>(null)

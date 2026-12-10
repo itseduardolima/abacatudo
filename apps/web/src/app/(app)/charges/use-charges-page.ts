@@ -52,7 +52,8 @@ export function useChargesPage() {
   const [error, setError] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [filter, setFilter] = useState<ChargeFilter>(EMPTY_CHARGE_FILTER)
-  const debouncedQuery = useDebouncedValue(filter.query, 300)
+  const typedQuery = useDebouncedValue(filter.query, 300)
+  const debouncedQuery = filter.query === '' ? '' : typedQuery
   const charges = useCharges(month, { ...filter, query: debouncedQuery })
 
   const open = (charge: Charge | null) => {

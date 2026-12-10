@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { chargesResponseSchema } from '@gastos/shared'
 import { apiRequest } from '@/lib/api-client'
 import { EMPTY_CHARGE_FILTER, chargesQueryString, type ChargeFilter } from '@/lib/utils/charge-filter'
@@ -10,6 +10,6 @@ export function useCharges(month: string, filter: ChargeFilter = EMPTY_CHARGE_FI
   return useQuery({
     queryKey: [...CHARGES_QUERY_KEY, query],
     queryFn: () => apiRequest(`/charges?${query}`, { schema: chargesResponseSchema }),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous) => (previous?.month === month ? previous : undefined),
   })
 }
