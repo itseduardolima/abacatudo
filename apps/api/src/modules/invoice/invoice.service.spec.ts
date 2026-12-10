@@ -145,11 +145,11 @@ describe('InvoiceService.getMonth com cartão arquivado', () => {
 })
 
 describe('InvoiceService.update', () => {
-  it('grava o total e devolve já pago, o que falta e se está paga', async () => {
+  it('grava o valor do banco sem pagamentos como total e devolve o que falta', async () => {
     const { repo, service } = setup()
     repo.upsertTotal.mockResolvedValue(invoiceRow('acc-nu', 12345))
 
-    const result = await service.update('user-1', 'acc-nu', '2026-12', { totalCents: 12345 })
+    const result = await service.update('user-1', 'acc-nu', '2026-12', { remainingCents: 12345 })
 
     expect(repo.upsertTotal).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12', 12345)
     expect(result).toEqual({
@@ -166,39 +166,52 @@ describe('InvoiceService.update', () => {
     })
   })
 
-  it('recusa baixar o total para menos do que já foi pago', async () => {
+  it('total das compras = valor do banco + já pago (adiantamento já descontado pelo banco)', async () => {
     const { repo, service } = setup()
-    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000, [100000, 50000]))
+    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000, [70000]))
+    repo.upsertTotal.mockResolvedValue(invoiceRow('acc-nu', 230000, [70000]))
 
-    await expect(service.update('user-1', 'acc-nu', '2026-12', { totalCents: 149999 })).rejects.toMatchObject({
-      code: 'TOTAL_BELOW_PAID',
-      message: 'O total não pode ficar menor que o já pago (R$ 1.500,00).',
-    })
-    expect(repo.upsertTotal).not.toHaveBeenCalled()
+    const result = await service.update('user-1', 'acc-nu', '2026-12', { remainingCents: 160000 })
+
+    expect(repo.upsertTotal).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12', 230000)
+    expect(result).toMatchObject({ totalCents: 230000, paidCents: 70000, remainingCents: 160000, paid: false })
+  })
+
+  it('valor do banco zero com pagamentos deixa a fatura paga', async () => {
+    const { repo, service } = setup()
+    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000, [150000]))
+    repo.upsertTotal.mockResolvedValue(invoiceRow('acc-nu', 150000, [150000]))
+
+    expect(await service.update('user-1', 'acc-nu', '2026-12', { remainingCents: 0 })).toMatchObject({ paid: true })
+    expect(repo.upsertTotal).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12', 150000)
   })
 
   it('fatura com total zero não conta como paga', async () => {
     const { repo, service } = setup()
     repo.upsertTotal.mockResolvedValue(invoiceRow('acc-nu', 0))
-    expect(await service.update('user-1', 'acc-nu', '2026-12', { totalCents: 0 })).toMatchObject({ paid: false })
+    expect(await service.update('user-1', 'acc-nu', '2026-12', { remainingCents: 0 })).toMatchObject({ paid: false })
   })
 
   it('isolamento: cartão de outro usuário ou arquivado é 404 e nada é gravado', async () => {
     const { repo, accounts, service } = setup()
     accounts.findById.mockResolvedValueOnce(null)
 
-    await expect(service.update('user-2', 'acc-nu', '2026-12', { totalCents: 1 })).rejects.toBeInstanceOf(NotFoundError)
+    await expect(service.update('user-2', 'acc-nu', '2026-12', { remainingCents: 1 })).rejects.toBeInstanceOf(
+      NotFoundError,
+    )
     expect(accounts.findById).toHaveBeenCalledWith('user-2', 'acc-nu')
 
     accounts.findById.mockResolvedValueOnce(account('acc-nu', { archivedAt: new Date() }))
-    await expect(service.update('user-1', 'acc-nu', '2026-12', { totalCents: 1 })).rejects.toBeInstanceOf(NotFoundError)
+    await expect(service.update('user-1', 'acc-nu', '2026-12', { remainingCents: 1 })).rejects.toBeInstanceOf(
+      NotFoundError,
+    )
     expect(repo.upsertTotal).not.toHaveBeenCalled()
   })
 
   it('mês inválido é recusado', async () => {
     const { service } = setup()
 
-    await expect(service.update('user-1', 'acc-nu', '2026-00', { totalCents: 1 })).rejects.toThrow('Mês inválido')
+    await expect(service.update('user-1', 'acc-nu', '2026-00', { remainingCents: 1 })).rejects.toThrow('Mês inválido')
   })
 })
 
@@ -264,6 +277,7 @@ describe('InvoiceService pagamentos', () => {
     expect(repo.deletePayment).toHaveBeenCalledWith('user-1', 'pay-1')
     expect(repo.findOne).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12')
     expect(result.invoice.paidCents).toBe(0)
+    expect(result.suggestedCents).toEqual([5000, 10000, 20000, 200000])
   })
 
   it('isolamento: pagamento de outro usuário é 404 e nada é apagado; cartão de outro usuário também', async () => {

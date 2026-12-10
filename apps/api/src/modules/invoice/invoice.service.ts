@@ -19,6 +19,7 @@ import {
   notMineByAccount,
   type MonthCharge,
   type MonthTotals,
+  paymentSuggestions,
 } from './invoice.mapper'
 import { InvoiceRepository, type InvoiceWithPayments } from './invoice.repository'
 
@@ -62,18 +63,7 @@ export class InvoiceService {
     const key = resolveMonthKey(month)
     const account = await this.activeAccount(userId, accountId)
     const current = await this.repo.findOne(userId, accountId, key)
-    const totalCents = input.totalCents ?? current?.totalCents ?? 0
-    const paidCents = sumPayments(current)
-    if (totalCents < paidCents) {
-      throw new DomainError(
-        'TOTAL_BELOW_PAID',
-        `O total não pode ficar menor que o já pago (${formatBrl(paidCents)}).`,
-        422,
-        {
-          field: 'totalCents',
-        },
-      )
-    }
+    const totalCents = input.remainingCents + sumPayments(current)
     const row = await this.repo.upsertTotal(userId, accountId, key, totalCents)
     return toDto(account, row, await this.notMineFor(userId, key, accountId))
   }
@@ -129,8 +119,10 @@ export class InvoiceService {
 
   private async paymentsResponse(userId: string, account: Account, month: string): Promise<InvoicePaymentsResponse> {
     const row = await this.repo.findOne(userId, account.id, month)
+    const invoice = toDto(account, row ?? undefined, await this.notMineFor(userId, month, account.id))
     return {
-      invoice: toDto(account, row ?? undefined, await this.notMineFor(userId, month, account.id)),
+      invoice,
+      suggestedCents: paymentSuggestions(invoice),
       payments: (row?.payments ?? []).map((payment) => ({
         id: payment.id,
         date: payment.date.toISOString().slice(0, 10),

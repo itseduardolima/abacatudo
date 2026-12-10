@@ -1,5 +1,12 @@
 import type { Invoice } from '@gastos/shared'
-import { buildStatements, computeMonth, formatBrl, notMineByAccount, type MonthCharge } from './invoice.mapper'
+import {
+  buildStatements,
+  computeMonth,
+  formatBrl,
+  notMineByAccount,
+  paymentSuggestions,
+  type MonthCharge,
+} from './invoice.mapper'
 
 function invoice(totalCents: number, paidCents = 0): Invoice {
   return {
@@ -47,6 +54,18 @@ const charges: MonthCharge[] = [
     splits: [{ ...bia, amountCents: 12000 }],
   },
 ]
+
+describe('paymentSuggestions', () => {
+  it('sugere 50, 100 e 200 reais e o que falta da fatura', () => {
+    expect(paymentSuggestions(invoice(200000, 50000))).toEqual([5000, 10000, 20000, 150000])
+  })
+
+  it('não sugere valor acima do que falta, não repete e não sugere nada com a fatura paga', () => {
+    expect(paymentSuggestions(invoice(200000, 185000))).toEqual([5000, 10000, 15000])
+    expect(paymentSuggestions(invoice(200000, 190000))).toEqual([5000, 10000])
+    expect(paymentSuggestions(invoice(200000, 200000))).toEqual([])
+  })
+})
 
 describe('computeMonth', () => {
   it('Fatura = Meu + Não é meu, centavo a centavo, e a fatia do Eu fica no Meu', () => {

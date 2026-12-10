@@ -16,6 +16,15 @@ export interface MonthTotals {
   people: PersonTotal[]
 }
 
+const ROUND_SUGGESTIONS_CENTS = [5000, 10000, 20000]
+
+export function paymentSuggestions(invoice: Invoice): number[] {
+  if (invoice.remainingCents <= 0) return []
+  return [
+    ...new Set([...ROUND_SUGGESTIONS_CENTS.filter((cents) => cents < invoice.remainingCents), invoice.remainingCents]),
+  ]
+}
+
 // Fatura = Meu + Não é meu (03-regras-negocio § A conta do mês).
 export function computeMonth(invoices: Invoice[], charges: MonthCharge[]): MonthTotals {
   const totalCents = invoices.reduce((sum, invoice) => sum + invoice.totalCents, 0)
