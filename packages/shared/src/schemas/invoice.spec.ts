@@ -49,10 +49,11 @@ describe('monthSummarySchema', () => {
 
 describe('updateInvoiceInputSchema', () => {
   it('aceita só o total, e recusa negativo, decimal ou valor pago', () => {
-    expect(updateInvoiceInputSchema.parse({ totalCents: 200000 })).toEqual({ totalCents: 200000 })
-    expect(updateInvoiceInputSchema.safeParse({ totalCents: -1 }).success).toBe(false)
-    expect(updateInvoiceInputSchema.safeParse({ totalCents: 10.5 }).success).toBe(false)
-    expect(updateInvoiceInputSchema.safeParse({ paidCents: 100 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.parse({ remainingCents: 130000 })).toEqual({ remainingCents: 130000 })
+    expect(updateInvoiceInputSchema.safeParse({ remainingCents: -1 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({ remainingCents: 10.5 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({ totalCents: 100 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({}).error?.issues[0]?.message).toBe('Informe o valor da fatura.')
   })
 })
 

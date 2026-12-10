@@ -23,7 +23,7 @@ export const invoicePaymentSchema = z.object({ id: idSchema, date: dateKeySchema
 export type InvoicePayment = z.infer<typeof invoicePaymentSchema>
 
 export const invoicePaymentsResponseSchema = z
-  .object({ invoice: invoiceSchema, payments: z.array(invoicePaymentSchema) })
+  .object({ invoice: invoiceSchema, suggestedCents: z.array(centsSchema), payments: z.array(invoicePaymentSchema) })
   .strict()
 export type InvoicePaymentsResponse = z.infer<typeof invoicePaymentsResponseSchema>
 
@@ -58,7 +58,10 @@ export type MonthSummary = z.infer<typeof monthSummarySchema>
 
 export const updateInvoiceInputSchema = z
   .object({
-    totalCents: centsSchema.nonnegative('O total não pode ser negativo.').optional(),
+    remainingCents: z
+      .number({ required_error: 'Informe o valor da fatura.' })
+      .int()
+      .nonnegative('O valor não pode ser negativo.'),
   })
   .strict()
 export type UpdateInvoiceInput = z.infer<typeof updateInvoiceInputSchema>
