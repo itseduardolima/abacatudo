@@ -28,27 +28,30 @@ export default function ChargesPage() {
         />
       </div>
 
-      <Link
-        href="/personal-notes"
-        className="-mt-2 inline-flex items-center gap-1 self-start text-sm font-semibold text-border-strong underline underline-offset-4"
-      >
-        Meus gastos
-        <ChevronRight size={16} strokeWidth={2} />
-      </Link>
-
       {page.hasCharges && (
-        <section className="flex items-center justify-between gap-3 rounded-card bg-canvas px-5 py-4 shadow-hair">
-          <div>
-            <p className="text-xs text-muted">
-              {page.isFiltering ? 'Total filtrado' : `Total de ${formatMonthName(page.month)}`}
-            </p>
-            <MoneyText cents={page.totalCents} className="text-xl" />
-          </div>
+        <section className="mt-8">
+          <p className="display-number text-[2.75rem]">
+            <MoneyText cents={page.totalCents} className="!text-ink" />
+          </p>
+          <p className="mt-2 text-sm text-text">
+            {page.isFiltering ? 'No filtro' : `Total de ${formatMonthName(page.month)}`}
+          </p>
+        </section>
+      )}
+
+      <div className="flex items-center justify-between gap-3">
+        {page.hasCharges ? (
           <Button size="sm" variant="outline" onClick={statementsSheet.open}>
             Enviar contas
           </Button>
-        </section>
-      )}
+        ) : (
+          <span />
+        )}
+        <Link href="/personal-notes" className="inline-flex items-center gap-0.5 text-sm font-semibold text-text">
+          Meus gastos
+          <ChevronRight size={16} strokeWidth={2} />
+        </Link>
+      </div>
 
       {page.isLoading && (
         <div aria-hidden className="flex flex-col gap-3">
