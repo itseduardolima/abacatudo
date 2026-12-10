@@ -55,10 +55,12 @@ dele valem o visual e os componentes. As telas atuais (decisão de
    descrição, valor, parcelas, qual parcela, pessoas, dividir); "Enviar
    contas" abre as mensagens por pessoa (WhatsApp ou copiar). Um link leva a
    "Meus gastos".
-3. **Meus gastos** (`/personal-notes`): seletor de mês, card com total, pago e
-   não pago (ou filtrados, vindos da API), busca e filtros de status e período,
-   lista (descrição, data, valor, selo "Pago"); "Anotar" abre o bottom sheet
-   (descrição, valor, data, "Já paguei"); lixeira com confirmação na edição.
+3. **Meus gastos** (`/personal-notes`): seletor de mês, total grande com pago e
+   não pago (ou filtrados, vindos da API), busca, status e calendário de
+   período, lista por dia (círculo de pago por parcela, descrição, cartão,
+   `n/N`, valor); "Anotar" abre o bottom sheet (cartão, descrição, valor,
+   parcelas, qual parcela, data num calendário próprio, "Já paguei esta
+   parcela"); lixeira com confirmação na edição.
 4. **Cartões**: criar, renomear, escolher logo, arquivar.
 5. **Configurações**: pessoas, renda, gastos fixos,
    perfil, segurança (2FA, sessões), convite, ocultar valores.
