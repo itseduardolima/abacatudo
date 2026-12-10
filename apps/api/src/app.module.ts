@@ -12,6 +12,7 @@ import { AccountModule } from './modules/account/account.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { BudgetModule } from './modules/budget/budget.module'
 import { ChargeModule } from './modules/charge/charge.module'
+import { PersonalNoteModule } from './modules/personal-note/personal-note.module'
 import { FixedExpenseModule } from './modules/fixed-expense/fixed-expense.module'
 import { HealthModule } from './modules/health/health.module'
 import { InvoiceModule } from './modules/invoice/invoice.module'
@@ -37,6 +38,7 @@ import { PrismaModule } from './prisma/prisma.module'
     AccountModule,
     PersonModule,
     ChargeModule,
+    PersonalNoteModule,
     InvoiceModule,
     BudgetModule,
     FixedExpenseModule,
