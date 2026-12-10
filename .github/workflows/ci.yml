@@ -74,6 +74,8 @@ jobs:
           key: cypress-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Cypress binary
         run: pnpm --filter web exec cypress install
+      - name: Build shared package
+        run: pnpm --filter @gastos/shared build
       - name: Cypress component tests
         run: pnpm --filter web cy:run
 
