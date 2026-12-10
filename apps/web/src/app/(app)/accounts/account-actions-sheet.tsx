@@ -2,7 +2,7 @@
 
 import type { Account } from '@gastos/shared'
 import { Archive, Pencil, Tag } from 'lucide-react'
-import { useEffect } from 'react'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 export function AccountActionsSheet({
   account,
@@ -17,17 +17,7 @@ export function AccountActionsSheet({
   onArchive: () => void
   onClose: () => void
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useModalLock(onClose)
 
   const itemClass = 'flex w-full items-center gap-3 border-b border-surface py-3.5 text-left last:border-b-0'
 

@@ -16,6 +16,7 @@ function mountSheet(form: Partial<ChargeFormValues> = {}, extra: Partial<Paramet
   cy.mount(
     <ChargeSheet
       isEditing={false}
+      savedDescription="Jantar"
       form={{ ...EMPTY_CHARGE_FORM, ...form }}
       people={people}
       cards={cards}
@@ -84,7 +85,7 @@ describe('ChargeSheet', () => {
   })
 
   it('o modal confirma ou cancela', () => {
-    mountSheet({ description: 'Fone' }, { isEditing: true, confirmingDelete: true })
+    mountSheet({ description: 'Fone' }, { isEditing: true, confirmingDelete: true, savedDescription: 'Fone' })
     cy.get('[role="alertdialog"]').should('contain.text', 'Fone')
     cy.get('[role="alertdialog"]').contains('button', 'Apagar').click()
     cy.get('@confirmDelete').should('have.been.calledOnce')

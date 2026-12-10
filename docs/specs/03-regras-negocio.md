@@ -14,13 +14,17 @@ Decisão de produto (2026-12-09): **o sistema não fala com banco nenhum.** Tudo
   quando a compra foi dividida;
 - **renda** e **gastos fixos**.
 
+À parte, o User tem um caderno de **Meus gastos** (anotações livres, ver
+seção própria), que não entra em nenhuma conta.
+
 Com isso o sistema mostra, por mês: quanto foi **meu** (fatura − não é meu),
 quanto **sobra** do limite, quanto **falta pagar** e quanto cada pessoa gastou,
 com a mensagem pronta para mandar no WhatsApp.
 
 Não existem: integração bancária, importação de extrato, lista de compras
-"minhas", categorias, regras, relatórios, IA, movimentações (Pix, débito),
-benefício (VR/VA), divisão por quinzena, fechamento e vencimento de cartão.
+"minhas" ligada à fatura ou ao orçamento, categorias, regras, relatórios, IA,
+movimentações (Pix, débito), benefício (VR/VA), divisão por quinzena,
+fechamento e vencimento de cartão.
 
 ## Usuários e acesso
 
@@ -189,6 +193,33 @@ sobra = teto − gasto
   não pagos no mês. O que é de outras pessoas não entra: a cobrança delas é só
   a mensagem.
 - Sem envelopes, alertas, meta de poupança, benefício ou quinzenas.
+
+## Meus gastos (PersonalNote)
+
+Caderno de anotações do User, no lugar do papel. **Não se liga a nada**: não
+entra na fatura, no Meu, no Não é meu, no orçamento nem no Falta pagar, e não
+tem cartão nem pessoa.
+
+- Anotação = descrição (obrigatória, até 120 caracteres), valor (centavos,
+  maior que zero) e **data completa** (`AAAA-MM-DD`, em `America/Manaus`;
+  o formulário sugere hoje). O mês da anotação é o da data.
+- **Pago** (`paidAt`) é só status: o User marca e desmarca a qualquer momento,
+  em qualquer mês. Não muda nenhum número fora desta tela.
+- O User cria, edita e apaga (com confirmação; apagar não tem volta). Não há
+  arquivar.
+- A lista é por mês, da data mais recente para a mais antiga (empate: a criada
+  por último primeiro).
+
+### Busca, filtros e totais
+
+- Filtros que se combinam (E): **busca** (texto livre), **status** (todos,
+  pagos, não pagos) e **período** dentro do mês (`de` e `até`, opcionais,
+  inclusivos; fora do mês é recusado).
+- A busca segue a mesma normalização do Não é meu (maiúsculas, acentos, `R$`,
+  pontos e espaços) e procura na descrição e no valor (`1.200,00`).
+- Quem filtra é a API, que devolve as anotações que passam e três totais
+  delas: **total**, **pago** e **não pago** (total = pago + não pago). Sem
+  filtro, são os do mês inteiro.
 
 ## Exportação e privacidade
 

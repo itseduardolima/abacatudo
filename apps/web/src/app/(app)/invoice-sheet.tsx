@@ -1,11 +1,11 @@
 'use client'
 
 import type { Invoice } from '@gastos/shared'
-import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { formatMonthName } from '@/lib/utils/format-month'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 export function InvoiceSheet({
   invoice,
@@ -30,17 +30,7 @@ export function InvoiceSheet({
   isSaving: boolean
   error: string | null
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useModalLock(onClose)
 
   return (
     <div className="fixed inset-0 z-40">

@@ -34,7 +34,7 @@ interface FilterableCharge {
   splits: { personId: string; personName: string; isSelf: boolean; amountCents: number }[]
 }
 
-function normalize(value: string): string {
+export function normalizeSearch(value: string): string {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -43,7 +43,7 @@ function normalize(value: string): string {
 }
 
 function searchableText(charge: FilterableCharge): string {
-  return normalize(
+  return normalizeSearch(
     [
       charge.description,
       charge.accountName,
@@ -58,7 +58,7 @@ export function filterCharges<T extends FilterableCharge>(
   charges: T[],
   filter: ChargeListFilter,
 ): { charges: T[]; totalCents: number } {
-  const query = normalize(filter.q ?? '')
+  const query = normalizeSearch(filter.q ?? '')
   const matching = charges.filter(
     (charge) =>
       (!filter.accountId || charge.accountId === filter.accountId) &&

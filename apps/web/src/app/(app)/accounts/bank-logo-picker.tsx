@@ -2,8 +2,8 @@
 
 import type { BankLogo } from '@gastos/shared'
 import { Check } from 'lucide-react'
-import { useEffect } from 'react'
 import { BANK_LOGO_LABEL, BankAvatar } from '@/components/finance/BankAvatar'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 const OPTIONS: BankLogo[] = ['nubank', 'banco-do-brasil', 'picpay', 'infinitepay']
 
@@ -20,17 +20,7 @@ export function BankLogoPicker({
   onSelect: (logo: BankLogo | null) => void
   onClose: () => void
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useModalLock(onClose)
 
   return (
     <div className="fixed inset-0 z-40">

@@ -1,6 +1,7 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
+import Link from 'next/link'
 import { ChargeRow } from './charge-row'
 import { ChargeFilters } from './charge-filters'
 import { ChargeSheet } from './charge-sheet'
@@ -28,18 +29,29 @@ export default function ChargesPage() {
       </div>
 
       {page.hasCharges && (
-        <section className="flex items-center justify-between gap-3 rounded-card bg-canvas px-5 py-4 shadow-hair">
-          <div>
-            <p className="text-xs text-muted">
-              {page.isFiltering ? 'Total filtrado' : `Total de ${formatMonthName(page.month)}`}
-            </p>
-            <MoneyText cents={page.totalCents} className="text-xl" />
-          </div>
+        <section className="mt-8">
+          <p className="display-number text-[2.75rem]">
+            <MoneyText cents={page.totalCents} className="!text-ink" />
+          </p>
+          <p className="mt-2 text-sm text-text">
+            {page.isFiltering ? 'No filtro' : `Total de ${formatMonthName(page.month)}`}
+          </p>
+        </section>
+      )}
+
+      <div className="flex items-center justify-between gap-3">
+        {page.hasCharges ? (
           <Button size="sm" variant="outline" onClick={statementsSheet.open}>
             Enviar contas
           </Button>
-        </section>
-      )}
+        ) : (
+          <span />
+        )}
+        <Link href="/personal-notes" className="inline-flex items-center gap-0.5 text-sm font-semibold text-text">
+          Meus gastos
+          <ChevronRight size={16} strokeWidth={2} />
+        </Link>
+      </div>
 
       {page.isLoading && (
         <div aria-hidden className="flex flex-col gap-3">
@@ -88,6 +100,7 @@ export default function ChargesPage() {
       {page.isSheetOpen && (
         <ChargeSheet
           isEditing={page.isEditing}
+          savedDescription={page.savedDescription}
           form={page.form}
           people={page.people}
           cards={page.cards}

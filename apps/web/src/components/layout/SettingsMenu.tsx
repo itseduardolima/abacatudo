@@ -3,9 +3,10 @@
 import { ChevronRight, LogOut, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useLogout } from '@/hooks/queries/use-logout'
 import { useMe } from '@/hooks/queries/use-me'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 // Mesma lista que antes vivia solta no rodapé da Início ("Configurar") — motivo de mudar pra cá: precisa
 // caber tanto no shell mobile (BottomNav) quanto no desktop (TopNav), sem duplicar o menu em cada tela.
@@ -36,18 +37,7 @@ export function SettingsMenu({ triggerClassName }: { triggerClassName: string })
     router.refresh()
   }
 
-  useEffect(() => {
-    if (!isOpen) return
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [isOpen])
+  useModalLock(() => setIsOpen(false), isOpen)
 
   return (
     <>

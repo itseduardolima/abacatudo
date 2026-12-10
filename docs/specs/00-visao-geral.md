@@ -51,7 +51,9 @@ a um `User`, isolado por RLS (ver [08-seguranca](./08-seguranca.md) § 1). Não
 ## Fora de escopo
 
 - Qualquer integração bancária ou importação de extrato (OFX/CSV).
-- Lista das compras "minhas", categorias, regras, relatórios, IA.
+- Lista das compras "minhas" ligada à fatura ou ao orçamento (o caderno
+  "Meus gastos" é só anotação e não entra em conta nenhuma), categorias,
+  regras, relatórios, IA.
 - Pix, débito, conta corrente, benefício (VR/VA), quinzenas.
 - Fechamento, vencimento e limite do cartão.
 - Controle de dívida da família (valor a receber, saldo por pessoa, marcar

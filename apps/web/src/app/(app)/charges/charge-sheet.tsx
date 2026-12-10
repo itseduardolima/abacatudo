@@ -2,15 +2,15 @@
 
 import type { Person } from '@gastos/shared'
 import { Trash2 } from 'lucide-react'
-import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { InlineAlert } from '@/components/ui/InlineAlert'
 import { Input } from '@/components/ui/Input'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { BankAvatar } from '@/components/finance/BankAvatar'
+import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog'
 import type { CardOption, ChargeFormValues } from '@/lib/utils/charge-form'
-import { ConfirmDeleteDialog } from './confirm-delete-dialog'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 export type ChargeFieldErrors = Partial<
   Record<'accountId' | 'description' | 'amount' | 'installmentTotal' | 'installmentNumber' | 'personIds', string>
@@ -18,6 +18,7 @@ export type ChargeFieldErrors = Partial<
 
 export function ChargeSheet({
   isEditing,
+  savedDescription,
   form,
   people,
   cards,
@@ -36,6 +37,7 @@ export function ChargeSheet({
   error,
 }: {
   isEditing: boolean
+  savedDescription: string
   form: ChargeFormValues
   people: Person[]
   cards: CardOption[]
@@ -53,19 +55,7 @@ export function ChargeSheet({
   fieldErrors: ChargeFieldErrors
   error: string | null
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      if (confirmingDelete) onCancelDelete()
-      else onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose, onCancelDelete, confirmingDelete])
+  useModalLock(() => (confirmingDelete ? onCancelDelete() : onClose()))
 
   const selected = people.filter((person) => form.personIds.includes(person.id))
 
@@ -212,7 +202,8 @@ export function ChargeSheet({
       </form>
       {confirmingDelete && (
         <ConfirmDeleteDialog
-          description={form.description}
+          title="Apagar a compra?"
+          message={`Todas as parcelas de “${savedDescription}” saem de todos os meses. Não dá para desfazer.`}
           isDeleting={isDeleting}
           onConfirm={onConfirmDelete}
           onCancel={onCancelDelete}

@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { useModalLock } from '@/hooks/use-modal-lock'
 
 export function AccountNameSheet({
   title,
@@ -21,17 +21,7 @@ export function AccountNameSheet({
   isSaving: boolean
   error: string | null
 }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useModalLock(onClose)
 
   return (
     <div className="fixed inset-0 z-40">
