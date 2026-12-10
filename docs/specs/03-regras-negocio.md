@@ -86,8 +86,12 @@ fechamento e vencimento de cartão.
   fechamento.
 - O User digita o **total** (`totalCents`, ≥ 0) e pode atualizar quantas vezes
   quiser enquanto a fatura está aberta. Fatura não digitada vale zero.
-- O User marca a fatura como **paga** (`paidAt`) e pode desmarcar. Marcar não
-  muda nenhum gasto; só tira a fatura do "Falta pagar".
+- O User informa **quanto já pagou** da fatura (`paidCents`, de 0 até o
+  total). Adiantamento em partes é só atualizar esse valor com a soma do que
+  já foi pago; "Paguei tudo" preenche o total. A API recusa valor pago maior
+  que o total da fatura.
+- A fatura está **paga** quando o total é maior que zero e o valor pago chega
+  ao total. Pagar não muda nenhum gasto; só reduz o "Falta pagar".
 - Qualquer mês pode ser editado (corrigir um total antigo é legítimo).
 
 ## Não é meu (Charge)
@@ -188,10 +192,14 @@ sobra = teto − gasto
 - **Gasto fixo pago**: o User marca cada gasto fixo como pago **no mês**
   (`FixedExpensePayment`: um por gasto fixo e mês). Vale só aquele mês; no
   seguinte volta a pendente. Marcar não muda gasto, teto nem sobra.
-- **Falta pagar** = Meu dos cartões cuja fatura do mês está sem `paidAt`
-  (total − Não é meu do cartão, nunca abaixo de zero) + gastos fixos ativos
-  não pagos no mês. O que é de outras pessoas não entra: a cobrança delas é só
-  a mensagem.
+- **Falta pagar** = soma, por cartão, do **menor** entre o Meu do cartão
+  (nunca abaixo de zero) e o que ainda falta da fatura (total − já pago, nunca
+  abaixo de zero) + gastos fixos ativos não pagos no mês. Assim um adiantamento
+  nunca faz o "Falta pagar" mostrar menos do que o banco ainda cobra, até o
+  limite da minha parte. O que é de outras pessoas não entra: a cobrança delas
+  é só a mensagem.
+  - Exemplo: fatura R$ 2.000, Meu R$ 1.500, já pago R$ 1.000 → falta da
+    fatura R$ 1.000 → Falta pagar do cartão R$ 1.000.
 - Sem envelopes, alertas, meta de poupança, benefício ou quinzenas.
 
 ## Meus gastos (PersonalNote)
