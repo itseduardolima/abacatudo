@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common'
 import type { PersonalNote, PersonalNotesResponse } from '@gastos/shared'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { PersonalNoteInputDto } from './dto/personal-note-input.dto'
-import { PersonalNoteUpdateDto } from './dto/personal-note-update.dto'
+import { PersonalNotePaymentInputDto } from './dto/personal-note-payment-input.dto'
 import { PersonalNotesQueryDto } from './dto/personal-notes-query.dto'
 import { PersonalNoteService } from './personal-note.service'
 
@@ -20,13 +20,22 @@ export class PersonalNoteController {
     return this.notes.create(userId, body)
   }
 
-  @Patch(':id')
+  @Put(':id')
   update(
     @CurrentUser() userId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: PersonalNoteUpdateDto,
+    @Body() body: PersonalNoteInputDto,
   ): Promise<PersonalNote> {
     return this.notes.update(userId, id, body)
+  }
+
+  @Patch(':id/payment')
+  setPaid(
+    @CurrentUser() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: PersonalNotePaymentInputDto,
+  ): Promise<PersonalNote> {
+    return this.notes.setPaid(userId, id, body)
   }
 
   @Delete(':id')

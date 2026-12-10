@@ -64,3 +64,22 @@ export function formatPeriodLabel(from: string, to: string): string {
   if (start) return `De ${start.day} ${start.month}`
   return end ? `Até ${end.day} ${end.month}` : ''
 }
+
+const LONG_DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+export function formatLongDate(dateKey: string): string {
+  return LONG_DATE_FORMATTER.format(new Date(`${dateKey}T12:00:00Z`)).replace('.', '')
+}
+
+const MONTH_YEAR_FORMATTER = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+
+export function formatMonthYear(monthKeyValue: string): string {
+  const label = MONTH_YEAR_FORMATTER.format(new Date(`${monthKeyValue}-15T12:00:00Z`))
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}

@@ -100,6 +100,8 @@ export default function PersonalNotesPage() {
         <PersonalNoteSheet
           isEditing={page.isEditing}
           savedDescription={page.savedDescription}
+          cards={page.cards}
+          today={page.today}
           form={page.form}
           onChange={page.change}
           onSave={page.save}
