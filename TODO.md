@@ -27,7 +27,7 @@ fatura, orçamento ou falta pagar. Regras no spec 03 § Meus gastos.
       não pago); criar, editar, marcar pago e apagar; testes com dois Users
 - [x] Web: `/personal-notes` (card, busca e filtros, lista, sheet) e link na
       tela Não é meu
-- [ ] Cartão obrigatório e parcelas (pago por parcela): spec, banco e shared,
+- [x] Cartão obrigatório e parcelas (pago por parcela): spec, banco e shared,
       API, web (seletor de cartão, parcelas e calendário de data próprio)
 - [ ] Deploy pelo merge
 

@@ -25,8 +25,14 @@ export function PersonalNoteRow({
         {note.paid && <Check size={16} strokeWidth={3} />}
       </button>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-        <span className={`min-w-0 flex-1 truncate font-medium ${note.paid ? 'text-muted' : 'text-ink'}`}>
-          {note.description}
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate font-medium ${note.paid ? 'text-muted' : 'text-ink'}`}>
+            {note.description}
+          </span>
+          <span className="block truncate text-xs text-muted">
+            {note.accountName}
+            {note.installmentTotal > 1 && ` · ${note.installmentNumber}/${note.installmentTotal}`}
+          </span>
         </span>
         <MoneyText cents={note.amountCents} className={note.paid ? '!text-muted' : ''} />
       </button>
