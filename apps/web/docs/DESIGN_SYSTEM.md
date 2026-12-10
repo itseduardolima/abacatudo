@@ -108,7 +108,7 @@ modo escuro possível no futuro sem tocar em componente.
 | Obsidian     | `#0e0f0c` | `--color-obsidian`     | Títulos de alto contraste                                             |
 | Slate        | `#6a6c6a` | `--color-slate`        | Texto de apoio e rótulo (passa AA no branco)                          |
 | Pebble       | `#868685` | `--color-pebble`       | **Só** borda, ícone e placeholder — nunca texto essencial             |
-| Fog          | `#e8ebe6` | `--color-fog`          | Superfície de card e divisor sobre o branco                           |
+| Fog          | `#f2f4f1` | `--color-fog`          | Superfície de card e divisor sobre o branco                           |
 | Paper        | `#ffffff` | `--color-paper`        | Fundo da página e texto sobre escuro                                  |
 
 ### Contraste medido (WCAG, calculado)
@@ -123,8 +123,8 @@ modo escuro possível no futuro sem tocar em componente.
 | Slate em Paper                        | 5,3               | texto de apoio                                     |
 | Slate em Linen Mist                   | 4,6               | texto de apoio (limite; só >= 14px)                |
 | Alarm Red em Paper                    | 5,4               | texto/ícone de erro                                |
-| Alarm Red em Fog                      | 4,5               | limite; preferir ícone + peso 500                  |
-| Slate em Fog                          | **4,4**           | **abaixo de AA** — em Fog usar Charcoal (7,8)      |
+| Alarm Red em Fog                      | 4,9               | texto/ícone de erro                                |
+| Slate em Fog                          | 4,8               | texto de apoio (Charcoal dá 8,5)                   |
 | **Pebble em Paper**                   | **3,6**           | **não é texto**: só borda/ícone (>= 3:1)           |
 | **Lime em Paper**                     | **1,5**           | **nunca** texto, ícone nem linha fina sobre branco |
 
