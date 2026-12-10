@@ -43,6 +43,7 @@ model User {
   fixedExpensePayments   FixedExpensePayment[]
   personalNotes          PersonalNote[]
   personalNotePayments   PersonalNotePayment[]
+  invoicePayments        InvoicePayment[]
   passwordResetTokens    PasswordResetToken[]
   invites                Invite[]
   twoFactorRecoveryCodes TwoFactorRecoveryCode[]
@@ -174,12 +175,12 @@ model Invoice {
   accountId  String
   month      String
   totalCents Int      @default(0)
-  paidCents  Int      @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  payments InvoicePayment[]
 
   @@unique([accountId, month])
   @@index([userId, month])
@@ -296,5 +297,20 @@ model PersonalNotePayment {
   user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([noteId, installmentNumber])
+  @@index([userId])
+}
+
+model InvoicePayment {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  userId      String
+  date        DateTime @db.Date
+  amountCents Int
+  createdAt   DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
   @@index([userId])
 }
