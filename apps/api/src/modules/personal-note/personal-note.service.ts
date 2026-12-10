@@ -15,7 +15,6 @@ import { PersonalNoteRepository } from './personal-note.repository'
 
 const NOT_FOUND = () => new NotFoundError('PERSONAL_NOTE_NOT_FOUND', 'Anotação não encontrada.')
 
-// DATE do Postgres vem como meia-noite UTC: converter sempre em UTC para o dia não escorregar.
 const toDate = (key: string): Date => new Date(`${key}T00:00:00Z`)
 const toKey = (date: Date): string => date.toISOString().slice(0, 10)
 

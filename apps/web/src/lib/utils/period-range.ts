@@ -13,7 +13,6 @@ export function monthCalendarWeeks(monthKey: string): (string | null)[][] {
   return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7))
 }
 
-// Primeiro toque marca um dia; o segundo fecha o intervalo (em qualquer ordem); o terceiro recomeça.
 export function nextPeriodRange(range: PeriodRange, day: string): PeriodRange {
   const { from, to } = range
   if (!from || (from && to && from !== to)) return { from: day, to: day }
