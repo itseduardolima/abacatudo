@@ -20,7 +20,7 @@ export function PeriodCalendar({
   const end = range.to || range.from
 
   return (
-    <div className="rounded-card-lg bg-canvas px-3 pb-3 pt-2 shadow-hair">
+    <div className="rounded-card bg-canvas px-3 pb-3 pt-2 shadow-hair">
       <div className="grid grid-cols-7 text-center text-xs font-medium text-muted">
         {WEEKDAYS.map((weekday, index) => (
           <span key={index} aria-hidden className="py-2">
