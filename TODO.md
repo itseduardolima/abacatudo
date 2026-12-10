@@ -21,11 +21,11 @@ Caderno de anotações do User (descrição, valor, data, pago), sem ligação c
 fatura, orçamento ou falta pagar. Regras no spec 03 § Meus gastos.
 
 - [x] Specs 00, 03, 04 e 06
-- [ ] Banco e shared: tabela `PersonalNote` com RLS, migration só de criação,
+- [x] Banco e shared: tabela `PersonalNote` com RLS, migration só de criação,
       schemas de entrada, resposta e filtros
-- [ ] API: lista do mês com busca, status e período e os totais (total, pago,
+- [x] API: lista do mês com busca, status e período e os totais (total, pago,
       não pago); criar, editar, marcar pago e apagar; testes com dois Users
-- [ ] Web: `/personal-notes` (card, busca e filtros, lista, sheet) e link na
+- [x] Web: `/personal-notes` (card, busca e filtros, lista, sheet) e link na
       tela Não é meu
 - [ ] Deploy pelo merge
 
