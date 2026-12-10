@@ -15,7 +15,21 @@ Regra de marcação: só marque `[x]` quando bater a Definition of Done de
 `docs/scrum/SPRINTS.md` (typecheck + testes + teste de isolamento com 2 Users,
 sem conta de dinheiro no frontend) — não quando o código só "existe".
 
-## Sem integração bancária (decisão de 2026-12-09) — em andamento
+## Meus gastos (anotações pessoais)
+
+Caderno de anotações do User (descrição, valor, data, pago), sem ligação com
+fatura, orçamento ou falta pagar. Regras no spec 03 § Meus gastos.
+
+- [x] Specs 00, 03, 04 e 06
+- [ ] Banco e shared: tabela `PersonalNote` com RLS, migration só de criação,
+      schemas de entrada, resposta e filtros
+- [ ] API: lista do mês com busca, status e período e os totais (total, pago,
+      não pago); criar, editar, marcar pago e apagar; testes com dois Users
+- [ ] Web: `/personal-notes` (card, busca e filtros, lista, sheet) e link na
+      tela Não é meu
+- [ ] Deploy pelo merge
+
+## Sem integração bancária (decisão de 2026-12-09)
 
 O Pluggy trazia transação repetida, sync lento e dia sem dado. O produto passou
 a ser digitado: total da fatura por cartão e mês + o que **não é meu**

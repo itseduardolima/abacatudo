@@ -124,6 +124,7 @@ Vocabulário fixo de domínio:
 | Orçamento                  | `BudgetMonth` (`incomeCents`)                                          |
 | Gasto fixo / pago no mês   | `FixedExpense` / `FixedExpensePayment`                                 |
 | Falta pagar                | `toPayCents`                                                           |
+| Meus gastos (anotação)     | `PersonalNote` (`date`, `amountCents`, `paidAt`)                       |
 
 Comentários: mínimos, em português, no máximo 1 linha, só quando o código não explica sozinho um porquê
 não óbvio (uma invariante, uma pegadinha). Nunca parafrasear o que a linha já diz.
