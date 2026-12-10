@@ -11,7 +11,8 @@ export const invoiceSchema = z
     totalCents: centsSchema,
     notMineCents: centsSchema,
     mineCents: centsSchema,
-    paidAt: z.string().datetime().nullable(),
+    paidCents: centsSchema,
+    paid: z.boolean(),
   })
   .strict()
 export type Invoice = z.infer<typeof invoiceSchema>
@@ -37,7 +38,7 @@ export type MonthSummary = z.infer<typeof monthSummarySchema>
 export const updateInvoiceInputSchema = z
   .object({
     totalCents: centsSchema.nonnegative('O total não pode ser negativo.').optional(),
-    paid: z.boolean().optional(),
+    paidCents: centsSchema.nonnegative('O valor pago não pode ser negativo.').optional(),
   })
   .strict()
 export type UpdateInvoiceInput = z.infer<typeof updateInvoiceInputSchema>

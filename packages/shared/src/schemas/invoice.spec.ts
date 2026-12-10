@@ -15,7 +15,8 @@ describe('monthSummarySchema', () => {
           totalCents: 1000,
           notMineCents: 0,
           mineCents: 1000,
-          paidAt: null,
+          paidCents: 0,
+          paid: false,
         },
       ],
       totalCents: 1000,
@@ -41,8 +42,14 @@ describe('monthSummarySchema', () => {
 })
 
 describe('updateInvoiceInputSchema', () => {
-  it('aceita total e paga, e recusa total negativo ou decimal', () => {
-    expect(updateInvoiceInputSchema.parse({ totalCents: 0, paid: true })).toEqual({ totalCents: 0, paid: true })
+  it('aceita total e valor pago, e recusa negativo, decimal ou o antigo "paid"', () => {
+    expect(updateInvoiceInputSchema.parse({ totalCents: 200000, paidCents: 100000 })).toEqual({
+      totalCents: 200000,
+      paidCents: 100000,
+    })
+    expect(updateInvoiceInputSchema.safeParse({ paidCents: -1 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({ paidCents: 10.5 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({ paid: true }).success).toBe(false)
     expect(updateInvoiceInputSchema.safeParse({ totalCents: -1 }).success).toBe(false)
     expect(updateInvoiceInputSchema.safeParse({ totalCents: 10.5 }).success).toBe(false)
   })
