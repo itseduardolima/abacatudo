@@ -119,6 +119,7 @@ Vocabulário fixo de domínio:
 | Cartão                     | `Account` (só `name` e `bankLogo`)                                           |
 | Fatura do mês              | `Invoice` (`month`, `totalCents`)                                            |
 | Pagamento de fatura        | `InvoicePayment` (`invoiceId`, `date`, `amountCents`)                        |
+| Valor no app do banco      | o que falta da fatura (`remainingCents`; entrada do `PATCH /invoices`)       |
 | Não é meu (compra anotada) | `Charge` (`amountCents` por parcela, `installmentTotal`, `firstMonth`)       |
 | Divisão de compra          | `Split` (fatia de uma `Charge` para uma `Person`)                            |
 | Meu / não é meu            | `mine` / `notMine` (`totalCents`, `notMineCents`, `mineCents`)               |

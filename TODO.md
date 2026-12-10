@@ -23,12 +23,13 @@ pago é a soma. Regras no spec 03 § Fatura do mês e § Orçamento mensal.
 - [x] Specs 00, 03, 04, 06 e `CLAUDE.md`
 - [x] Banco, shared e API do valor pago (`paidCents`), "paga" derivada e o
       novo Falta pagar (primeira versão, substituída pela lista)
-- [ ] Banco e shared: tabela `InvoicePayment` no lugar de `paidCents`
+- [x] Banco e shared: tabela `InvoicePayment` no lugar de `paidCents`
       (migration vira cada valor pago em um pagamento)
-- [ ] API: listar, lançar e apagar pagamentos, já pago = soma, nunca acima do
+- [x] API: listar, lançar e apagar pagamentos, já pago = soma, nunca acima do
       total; testes com dois usuários
-- [ ] Web: lista de pagamentos no sheet, lançar com data, apagar, "Paguei o
-      resto"; linha mostra o pago
+- [x] Web: página de pagamentos (lançar com data, apagar, sugestões de valor) a partir do sheet da fatura
+- [x] Valor digitado = o que o app do banco mostra; total das compras = valor
+      do banco + já pago (spec, API, sheet e linha da fatura)
 - [ ] Deploy pelo merge
 
 ## Meus gastos (anotações pessoais)

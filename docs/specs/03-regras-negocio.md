@@ -9,7 +9,8 @@ todo "mês" e "dia" em `America/Manaus`.
 Decisão de produto (2026-12-09): **o sistema não fala com banco nenhum.** Tudo
 é digitado pelo User, e só o necessário:
 
-- o **total da fatura** de cada cartão no mês, copiado do app do banco;
+- o **valor da fatura** de cada cartão no mês como o app do banco mostra (já
+  descontados os adiantamentos);
 - as compras que **não são dele** (de quem usou o cartão), com a divisão
   quando a compra foi dividida;
 - **renda** e **gastos fixos**.
@@ -84,17 +85,26 @@ fechamento e vencimento de cartão.
 - **Fatura = cartão + mês** (`AAAA-MM`). O mês é o rótulo que o User usa para
   aquela fatura (o mesmo do app do banco); o sistema não calcula ciclo nem
   fechamento.
-- O User digita o **total** (`totalCents`, ≥ 0) e pode atualizar quantas vezes
-  quiser enquanto a fatura está aberta. Fatura não digitada vale zero.
+- O User digita o **valor que o app do banco mostra** para a fatura (≥ 0). O
+  banco já mostra esse valor descontando os adiantamentos, então ele é o que
+  **falta** da fatura. O User atualiza quantas vezes quiser (compras novas
+  entram assim). Fatura não digitada vale zero.
+- **Total da fatura** (`totalCents`, backend) = valor do banco + já pago no
+  momento em que o User salva: é o total das compras, base do Meu. Lançar ou
+  apagar um pagamento não muda o total; muda só o que falta.
+- Quando paga uma parte, o User **lança o pagamento** em vez de redigitar o
+  valor do banco: lançar baixa o que falta e guarda o registro; redigitar sem
+  lançar baixaria o total (e o Meu).
 - O User registra cada **pagamento** da fatura (`InvoicePayment`: data e
   valor > 0). Adiantamento em partes é um pagamento por vez; a lista fica como
   registro, da data mais recente para a mais antiga. A data vem com hoje e
   pode ser trocada.
-- **Já pago** = soma dos pagamentos da fatura (backend). A API recusa um
-  pagamento que faria o já pago passar do total, e recusa baixar o total para
-  menos do que já foi pago.
-- "Paguei o resto" registra um pagamento com o que falta (total − já pago),
-  na data de hoje.
+- **Já pago** = soma dos pagamentos da fatura (backend). **Falta** = total −
+  já pago (o número do banco). A API recusa um pagamento maior que o que falta.
+- Sugestões de valor (backend): R$ 50, R$ 100 e R$ 200 (só os menores que o
+  que falta) e o que falta da fatura (total − já pago), sem repetir valor; com
+  a fatura paga, nenhuma. Tocar numa sugestão
+  só preenche o valor; o pagamento é registrado quando o User lança.
 - O User apaga um pagamento lançado errado (com confirmação); não há editar:
   corrigir é apagar e lançar de novo.
 - A fatura está **paga** quando o total é maior que zero e o já pago chega
