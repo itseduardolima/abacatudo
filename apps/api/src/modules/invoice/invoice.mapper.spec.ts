@@ -11,6 +11,7 @@ function invoice(totalCents: number, paidCents = 0): Invoice {
     notMineCents: 0,
     mineCents: totalCents,
     paidCents,
+    remainingCents: Math.max(totalCents - paidCents, 0),
     paid: totalCents > 0 && paidCents >= totalCents,
   }
 }
@@ -71,7 +72,7 @@ describe('computeMonth', () => {
         [
           unpaid({ notMineCents: 3000, mineCents: 7000 }),
           unpaid({ totalCents: 0, notMineCents: 2000, mineCents: -2000 }),
-          unpaid({ notMineCents: 1000, mineCents: 9000, paidCents: 10000 }),
+          unpaid({ notMineCents: 1000, mineCents: 9000, paidCents: 10000, remainingCents: 0 }),
         ],
         [],
       ).unpaidCents,

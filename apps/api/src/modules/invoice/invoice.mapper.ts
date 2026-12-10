@@ -20,8 +20,7 @@ export interface MonthTotals {
 export function computeMonth(invoices: Invoice[], charges: MonthCharge[]): MonthTotals {
   const totalCents = invoices.reduce((sum, invoice) => sum + invoice.totalCents, 0)
   const unpaidCents = invoices.reduce(
-    (sum, invoice) =>
-      sum + Math.min(Math.max(invoice.mineCents, 0), Math.max(invoice.totalCents - invoice.paidCents, 0)),
+    (sum, invoice) => sum + Math.min(Math.max(invoice.mineCents, 0), invoice.remainingCents),
     0,
   )
   const byPerson = new Map<string, PersonTotal>()

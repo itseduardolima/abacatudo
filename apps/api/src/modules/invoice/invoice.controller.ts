@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common'
-import type { Invoice, MonthSummary, StatementsResponse } from '@gastos/shared'
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common'
+import type { Invoice, InvoicePaymentsResponse, MonthSummary, StatementsResponse } from '@gastos/shared'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
+import { InvoicePaymentInputDto } from './dto/invoice-payment-input.dto'
 import { UpdateInvoiceDto } from './dto/update-invoice.dto'
 import { InvoiceService } from './invoice.service'
 
@@ -26,5 +27,32 @@ export class InvoiceController {
     @Query('month') month?: string,
   ): Promise<Invoice> {
     return this.invoices.update(userId, accountId, month, body)
+  }
+
+  @Get(':accountId/payments')
+  listPayments(
+    @CurrentUser() userId: string,
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Query('month') month?: string,
+  ): Promise<InvoicePaymentsResponse> {
+    return this.invoices.listPayments(userId, accountId, month)
+  }
+
+  @Post(':accountId/payments')
+  addPayment(
+    @CurrentUser() userId: string,
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Body() body: InvoicePaymentInputDto,
+    @Query('month') month?: string,
+  ): Promise<InvoicePaymentsResponse> {
+    return this.invoices.addPayment(userId, accountId, month, body)
+  }
+
+  @Delete('payments/:paymentId')
+  deletePayment(
+    @CurrentUser() userId: string,
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+  ): Promise<InvoicePaymentsResponse> {
+    return this.invoices.deletePayment(userId, paymentId)
   }
 }

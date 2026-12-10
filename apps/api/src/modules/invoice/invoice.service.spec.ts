@@ -1,8 +1,8 @@
-import type { Account, Invoice } from '@prisma/client'
+import type { Account } from '@prisma/client'
 import { NotFoundError } from '../../common/errors/domain.error'
 import type { AccountRepository } from '../account/account.repository'
 import type { ChargeService } from '../charge/charge.service'
-import type { InvoiceRepository } from './invoice.repository'
+import type { InvoiceRepository, InvoiceWithPayments } from './invoice.repository'
 import { InvoiceService } from './invoice.service'
 
 function account(id: string, overrides: Partial<Account> = {}): Account {
@@ -18,23 +18,34 @@ function account(id: string, overrides: Partial<Account> = {}): Account {
   }
 }
 
-function invoiceRow(accountId: string, totalCents: number, paidCents = 0): Invoice {
+function invoiceRow(accountId: string, totalCents: number, payments: number[] = []): InvoiceWithPayments {
   return {
     id: `inv-${accountId}`,
     userId: 'user-1',
     accountId,
     month: '2026-12',
     totalCents,
-    paidCents,
     createdAt: new Date('2026-12-01T00:00:00.000Z'),
     updatedAt: new Date('2026-12-01T00:00:00.000Z'),
+    payments: payments.map((amountCents, index) => ({
+      id: `pay-${index + 1}`,
+      invoiceId: `inv-${accountId}`,
+      userId: 'user-1',
+      date: new Date(`2026-12-${String(10 - index).padStart(2, '0')}T00:00:00Z`),
+      amountCents,
+      createdAt: new Date('2026-12-10T12:00:00.000Z'),
+    })),
   }
 }
 
 function setup() {
   const repo = {
     findForMonth: jest.fn().mockResolvedValue([]),
-    upsert: jest.fn(),
+    findOne: jest.fn().mockResolvedValue(null),
+    upsertTotal: jest.fn(),
+    addPayment: jest.fn(),
+    findPayment: jest.fn().mockResolvedValue(null),
+    deletePayment: jest.fn(),
   } as unknown as jest.Mocked<InvoiceRepository>
   const accounts = {
     findMany: jest.fn().mockResolvedValue([account('acc-nu'), account('acc-bb')]),
@@ -134,13 +145,13 @@ describe('InvoiceService.getMonth com cartão arquivado', () => {
 })
 
 describe('InvoiceService.update', () => {
-  it('grava só o total quando só ele veio', async () => {
+  it('grava o total e devolve já pago, o que falta e se está paga', async () => {
     const { repo, service } = setup()
-    repo.upsert.mockResolvedValue(invoiceRow('acc-nu', 12345))
+    repo.upsertTotal.mockResolvedValue(invoiceRow('acc-nu', 12345))
 
     const result = await service.update('user-1', 'acc-nu', '2026-12', { totalCents: 12345 })
 
-    expect(repo.upsert).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12', { totalCents: 12345, paidCents: 0 })
+    expect(repo.upsertTotal).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12', 12345)
     expect(result).toEqual({
       accountId: 'acc-nu',
       accountName: 'Nubank',
@@ -150,43 +161,25 @@ describe('InvoiceService.update', () => {
       notMineCents: 0,
       mineCents: 12345,
       paidCents: 0,
+      remainingCents: 12345,
       paid: false,
     })
   })
 
-  it('adiantamento grava o valor pago e mantém o total salvo; pago igual ao total é "paga"', async () => {
+  it('recusa baixar o total para menos do que já foi pago', async () => {
     const { repo, service } = setup()
-    repo.findForMonth.mockResolvedValue([invoiceRow('acc-nu', 200000)])
-    repo.upsert.mockResolvedValueOnce(invoiceRow('acc-nu', 200000, 100000))
+    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000, [100000, 50000]))
 
-    const partial = await service.update('user-1', 'acc-nu', '2026-12', { paidCents: 100000 })
-    expect(repo.upsert).toHaveBeenLastCalledWith('user-1', 'acc-nu', '2026-12', {
-      totalCents: 200000,
-      paidCents: 100000,
+    await expect(service.update('user-1', 'acc-nu', '2026-12', { totalCents: 149999 })).rejects.toMatchObject({
+      code: 'TOTAL_BELOW_PAID',
+      message: 'O total não pode ficar menor que o já pago (R$ 1.500,00).',
     })
-    expect(partial).toMatchObject({ paidCents: 100000, paid: false })
-
-    repo.upsert.mockResolvedValueOnce(invoiceRow('acc-nu', 200000, 200000))
-    const full = await service.update('user-1', 'acc-nu', '2026-12', { paidCents: 200000 })
-    expect(full).toMatchObject({ paidCents: 200000, paid: true })
-  })
-
-  it('recusa valor pago maior que o total, inclusive ao baixar o total abaixo do já pago', async () => {
-    const { repo, service } = setup()
-    repo.findForMonth.mockResolvedValue([invoiceRow('acc-nu', 200000, 150000)])
-
-    await expect(service.update('user-1', 'acc-nu', '2026-12', { paidCents: 200001 })).rejects.toMatchObject({
-      code: 'PAID_ABOVE_TOTAL',
-    })
-    await expect(service.update('user-1', 'acc-nu', '2026-12', { totalCents: 100000 })).rejects.toMatchObject({
-      code: 'PAID_ABOVE_TOTAL',
-    })
-    expect(repo.upsert).not.toHaveBeenCalled()
+    expect(repo.upsertTotal).not.toHaveBeenCalled()
   })
 
   it('fatura com total zero não conta como paga', async () => {
     const { repo, service } = setup()
-    repo.upsert.mockResolvedValue(invoiceRow('acc-nu', 0))
+    repo.upsertTotal.mockResolvedValue(invoiceRow('acc-nu', 0))
     expect(await service.update('user-1', 'acc-nu', '2026-12', { totalCents: 0 })).toMatchObject({ paid: false })
   })
 
@@ -199,12 +192,92 @@ describe('InvoiceService.update', () => {
 
     accounts.findById.mockResolvedValueOnce(account('acc-nu', { archivedAt: new Date() }))
     await expect(service.update('user-1', 'acc-nu', '2026-12', { totalCents: 1 })).rejects.toBeInstanceOf(NotFoundError)
-    expect(repo.upsert).not.toHaveBeenCalled()
+    expect(repo.upsertTotal).not.toHaveBeenCalled()
   })
 
   it('mês inválido é recusado', async () => {
     const { service } = setup()
 
     await expect(service.update('user-1', 'acc-nu', '2026-00', { totalCents: 1 })).rejects.toThrow('Mês inválido')
+  })
+})
+
+describe('InvoiceService pagamentos', () => {
+  it('lista os pagamentos com a data em texto e o já pago somado', async () => {
+    const { repo, service } = setup()
+    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000, [70000, 50000]))
+
+    const result = await service.listPayments('user-1', 'acc-nu', '2026-12')
+
+    expect(result.payments).toEqual([
+      { id: 'pay-1', date: '2026-12-10', amountCents: 70000 },
+      { id: 'pay-2', date: '2026-12-09', amountCents: 50000 },
+    ])
+    expect(result.invoice).toMatchObject({ paidCents: 120000, remainingCents: 80000, paid: false })
+  })
+
+  it('lança um adiantamento e o que fecha a fatura deixa ela paga', async () => {
+    const { repo, service } = setup()
+    repo.findOne
+      .mockResolvedValueOnce(invoiceRow('acc-nu', 200000, [120000]))
+      .mockResolvedValueOnce(invoiceRow('acc-nu', 200000, [80000, 120000]))
+
+    const result = await service.addPayment('user-1', 'acc-nu', '2026-12', { amountCents: 80000, date: '2026-12-10' })
+
+    expect(repo.addPayment).toHaveBeenCalledWith('user-1', 'inv-acc-nu', '2026-12-10', 80000)
+    expect(result.invoice).toMatchObject({ paidCents: 200000, remainingCents: 0, paid: true })
+  })
+
+  it('recusa pagamento acima do que falta, e fatura sem total', async () => {
+    const { repo, service } = setup()
+    repo.findOne.mockResolvedValueOnce(invoiceRow('acc-nu', 200000, [150000]))
+
+    await expect(
+      service.addPayment('user-1', 'acc-nu', '2026-12', { amountCents: 50001, date: '2026-12-10' }),
+    ).rejects.toMatchObject({
+      code: 'PAYMENT_ABOVE_REMAINING',
+      message: 'O pagamento passa do que falta da fatura (R$ 500,00).',
+    })
+
+    repo.findOne.mockResolvedValueOnce(null)
+    await expect(
+      service.addPayment('user-1', 'acc-nu', '2026-12', { amountCents: 1, date: '2026-12-10' }),
+    ).rejects.toMatchObject({ code: 'PAYMENT_ABOVE_REMAINING' })
+    expect(repo.addPayment).not.toHaveBeenCalled()
+  })
+
+  it('apaga o pagamento e devolve a lista atualizada da fatura dele', async () => {
+    const { repo, service } = setup()
+    repo.findPayment.mockResolvedValue({
+      id: 'pay-1',
+      invoiceId: 'inv-acc-nu',
+      userId: 'user-1',
+      date: new Date('2026-12-10T00:00:00Z'),
+      amountCents: 70000,
+      createdAt: new Date(),
+      invoice: invoiceRow('acc-nu', 200000),
+    })
+    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000))
+
+    const result = await service.deletePayment('user-1', 'pay-1')
+
+    expect(repo.deletePayment).toHaveBeenCalledWith('user-1', 'pay-1')
+    expect(repo.findOne).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12')
+    expect(result.invoice.paidCents).toBe(0)
+  })
+
+  it('isolamento: pagamento de outro usuário é 404 e nada é apagado; cartão de outro usuário também', async () => {
+    const { repo, accounts, service } = setup()
+
+    await expect(service.deletePayment('user-2', 'pay-1')).rejects.toMatchObject({ code: 'PAYMENT_NOT_FOUND' })
+    expect(repo.findPayment).toHaveBeenCalledWith('user-2', 'pay-1')
+    expect(repo.deletePayment).not.toHaveBeenCalled()
+
+    accounts.findById.mockResolvedValue(null)
+    await expect(service.listPayments('user-2', 'acc-nu', '2026-12')).rejects.toBeInstanceOf(NotFoundError)
+    await expect(
+      service.addPayment('user-2', 'acc-nu', '2026-12', { amountCents: 1, date: '2026-12-10' }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+    expect(repo.addPayment).not.toHaveBeenCalled()
   })
 })
