@@ -1,7 +1,14 @@
 import type { Invoice } from '@gastos/shared'
-import { buildStatements, computeMonth, formatBrl, notMineByAccount, type MonthCharge } from './invoice.mapper'
+import {
+  buildStatements,
+  computeMonth,
+  formatBrl,
+  notMineByAccount,
+  paymentSuggestions,
+  type MonthCharge,
+} from './invoice.mapper'
 
-function invoice(totalCents: number, paidAt: string | null = null): Invoice {
+function invoice(totalCents: number, paidCents = 0): Invoice {
   return {
     accountId: 'a',
     accountName: 'Nubank',
@@ -10,7 +17,9 @@ function invoice(totalCents: number, paidAt: string | null = null): Invoice {
     totalCents,
     notMineCents: 0,
     mineCents: totalCents,
-    paidAt,
+    paidCents,
+    remainingCents: Math.max(totalCents - paidCents, 0),
+    paid: totalCents > 0 && paidCents >= totalCents,
   }
 }
 
@@ -46,6 +55,18 @@ const charges: MonthCharge[] = [
   },
 ]
 
+describe('paymentSuggestions', () => {
+  it('sugere 50, 100 e 200 reais e o que falta da fatura', () => {
+    expect(paymentSuggestions(invoice(200000, 50000))).toEqual([5000, 10000, 20000, 150000])
+  })
+
+  it('não sugere valor acima do que falta, não repete e não sugere nada com a fatura paga', () => {
+    expect(paymentSuggestions(invoice(200000, 185000))).toEqual([5000, 10000, 15000])
+    expect(paymentSuggestions(invoice(200000, 190000))).toEqual([5000, 10000])
+    expect(paymentSuggestions(invoice(200000, 200000))).toEqual([])
+  })
+})
+
 describe('computeMonth', () => {
   it('Fatura = Meu + Não é meu, centavo a centavo, e a fatia do Eu fica no Meu', () => {
     const result = computeMonth([invoice(200000), invoice(50001)], charges)
@@ -59,8 +80,8 @@ describe('computeMonth', () => {
     ])
   })
 
-  it('falta pagar só soma as faturas sem paidAt', () => {
-    expect(computeMonth([invoice(1000, '2026-12-05T00:00:00.000Z'), invoice(700)], []).unpaidCents).toBe(700)
+  it('falta pagar não soma as faturas já pagas', () => {
+    expect(computeMonth([invoice(1000, 1000), invoice(700)], []).unpaidCents).toBe(700)
   })
 
   it('falta pagar conta só o Meu das faturas não pagas, nunca negativo', () => {
@@ -70,11 +91,19 @@ describe('computeMonth', () => {
         [
           unpaid({ notMineCents: 3000, mineCents: 7000 }),
           unpaid({ totalCents: 0, notMineCents: 2000, mineCents: -2000 }),
-          unpaid({ notMineCents: 1000, mineCents: 9000, paidAt: '2026-12-05T00:00:00.000Z' }),
+          unpaid({ notMineCents: 1000, mineCents: 9000, paidCents: 10000, remainingCents: 0 }),
         ],
         [],
       ).unpaidCents,
     ).toBe(7000)
+  })
+
+  it('adiantamento: falta pagar é o menor entre o Meu e o que falta da fatura', () => {
+    const card = (paidCents: number) => ({ ...invoice(200000, paidCents), notMineCents: 50000, mineCents: 150000 })
+    expect(computeMonth([card(0)], []).unpaidCents).toBe(150000)
+    expect(computeMonth([card(100000)], []).unpaidCents).toBe(100000)
+    expect(computeMonth([card(190000)], []).unpaidCents).toBe(10000)
+    expect(computeMonth([card(200000)], []).unpaidCents).toBe(0)
   })
 
   it('sem total digitado o Meu fica negativo, sem esconder', () => {

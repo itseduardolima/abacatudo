@@ -15,6 +15,23 @@ Regra de marcação: só marque `[x]` quando bater a Definition of Done de
 `docs/scrum/SPRINTS.md` (typecheck + testes + teste de isolamento com 2 Users,
 sem conta de dinheiro no frontend) — não quando o código só "existe".
 
+## Adiantamento de fatura
+
+Pagar a fatura em partes: cada pagamento é registrado (data e valor) e o já
+pago é a soma. Regras no spec 03 § Fatura do mês e § Orçamento mensal.
+
+- [x] Specs 00, 03, 04, 06 e `CLAUDE.md`
+- [x] Banco, shared e API do valor pago (`paidCents`), "paga" derivada e o
+      novo Falta pagar (primeira versão, substituída pela lista)
+- [x] Banco e shared: tabela `InvoicePayment` no lugar de `paidCents`
+      (migration vira cada valor pago em um pagamento)
+- [x] API: listar, lançar e apagar pagamentos, já pago = soma, nunca acima do
+      total; testes com dois usuários
+- [x] Web: página de pagamentos (lançar com data, apagar, sugestões de valor) a partir do sheet da fatura
+- [x] Valor digitado = o que o app do banco mostra; total das compras = valor
+      do banco + já pago (spec, API, sheet e linha da fatura)
+- [ ] Deploy pelo merge
+
 ## Meus gastos (anotações pessoais)
 
 Caderno de anotações do User (descrição, valor, data, pago), sem ligação com

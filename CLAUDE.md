@@ -62,7 +62,9 @@ na verdade, "atualizar o spec" (avisar o usuário).
 - **Nenhuma integração bancária nem IA.** Não reintroduzir Pluggy, import de
   extrato, categorias, relatórios ou LLM sem atualizar o spec 00 junto.
 - **Fatura é digitada, não calculada.** `Invoice` = cartão + mês (`AAAA-MM`)
-  com o total copiado do app do banco e "paga". Cartão é só nome e logo: sem
+  com o valor que o app do banco mostra (já sem os adiantamentos) e a lista
+  de pagamentos feitos (adiantamento em partes é um pagamento por vez; já
+  pago = soma); o total das compras = valor do banco + já pago (backend). Cartão é só nome e logo: sem
   fechamento, vencimento ou ciclo. (spec 03 § Fatura do mês)
 - **Gasto de terceiros no meu cartão é subtraído; a cobrança é só uma mensagem
   manual.** O User anota o que não é dele (`Charge`, com parcelas e `Split`
@@ -71,7 +73,8 @@ na verdade, "atualizar o spec" (avisar o usuário).
   terceiros; o texto da conta vai pelo WhatsApp na mão, sem telefone guardado.
   Vale a invariante `Fatura = Meu + Não é meu`. (spec 03)
 - **Orçamento**: teto = renda; gasto = meu + gastos fixos; sobra = teto −
-  gasto; falta pagar = Meu das faturas não pagas + fixos não pagos no mês. Sem
+  gasto; falta pagar = por cartão, o menor entre o Meu e o que falta da fatura
+  (total − já pago), + fixos não pagos no mês. Sem
   benefício e sem quinzenas. (spec 03 § Orçamento mensal)
 - **Segredo/token só criptografado em repouso ou fora do banco; nunca em
   log, nunca no browser.** `DATA_ENCRYPTION_KEY` (AES-256-GCM) para o que

@@ -1,12 +1,27 @@
 import { Injectable } from '@nestjs/common'
-import type { Account, Invoice as InvoiceRow } from '@prisma/client'
-import type { Invoice, MonthSummary, StatementsResponse, UpdateInvoiceInput } from '@gastos/shared'
+import type { Account } from '@prisma/client'
+import type {
+  Invoice,
+  InvoicePaymentInput,
+  InvoicePaymentsResponse,
+  MonthSummary,
+  StatementsResponse,
+  UpdateInvoiceInput,
+} from '@gastos/shared'
 import { resolveMonthKey } from '../../common/date/timezone'
-import { NotFoundError } from '../../common/errors/domain.error'
+import { DomainError, NotFoundError } from '../../common/errors/domain.error'
 import { AccountRepository } from '../account/account.repository'
 import { ChargeService, type ChargeInMonth } from '../charge/charge.service'
-import { buildStatements, computeMonth, notMineByAccount, type MonthCharge, type MonthTotals } from './invoice.mapper'
-import { InvoiceRepository } from './invoice.repository'
+import {
+  buildStatements,
+  computeMonth,
+  formatBrl,
+  notMineByAccount,
+  type MonthCharge,
+  type MonthTotals,
+  paymentSuggestions,
+} from './invoice.mapper'
+import { InvoiceRepository, type InvoiceWithPayments } from './invoice.repository'
 
 @Injectable()
 export class InvoiceService {
@@ -46,14 +61,74 @@ export class InvoiceService {
     input: UpdateInvoiceInput,
   ): Promise<Invoice> {
     const key = resolveMonthKey(month)
+    const account = await this.activeAccount(userId, accountId)
+    const current = await this.repo.findOne(userId, accountId, key)
+    const totalCents = input.remainingCents + sumPayments(current)
+    const row = await this.repo.upsertTotal(userId, accountId, key, totalCents)
+    return toDto(account, row, await this.notMineFor(userId, key, accountId))
+  }
+
+  async listPayments(userId: string, accountId: string, month?: string): Promise<InvoicePaymentsResponse> {
+    const key = resolveMonthKey(month)
+    const account = await this.accounts.findById(userId, accountId)
+    if (!account) throw new NotFoundError('ACCOUNT_NOT_FOUND', 'Cartão não encontrado.')
+    return this.paymentsResponse(userId, account, key)
+  }
+
+  async addPayment(
+    userId: string,
+    accountId: string,
+    month: string | undefined,
+    input: InvoicePaymentInput,
+  ): Promise<InvoicePaymentsResponse> {
+    const key = resolveMonthKey(month)
+    const account = await this.activeAccount(userId, accountId)
+    const current = await this.repo.findOne(userId, accountId, key)
+    const remainingCents = Math.max((current?.totalCents ?? 0) - sumPayments(current), 0)
+    if (!current || input.amountCents > remainingCents) {
+      throw new DomainError(
+        'PAYMENT_ABOVE_REMAINING',
+        `O pagamento passa do que falta da fatura (${formatBrl(remainingCents)}).`,
+        422,
+        { field: 'amountCents' },
+      )
+    }
+    await this.repo.addPayment(userId, current.id, input.date, input.amountCents)
+    return this.paymentsResponse(userId, account, key)
+  }
+
+  async deletePayment(userId: string, paymentId: string): Promise<InvoicePaymentsResponse> {
+    const payment = await this.repo.findPayment(userId, paymentId)
+    if (!payment) throw new NotFoundError('PAYMENT_NOT_FOUND', 'Pagamento não encontrado.')
+    const account = await this.accounts.findById(userId, payment.invoice.accountId)
+    if (!account) throw new NotFoundError('ACCOUNT_NOT_FOUND', 'Cartão não encontrado.')
+    await this.repo.deletePayment(userId, paymentId)
+    return this.paymentsResponse(userId, account, payment.invoice.month)
+  }
+
+  private async activeAccount(userId: string, accountId: string): Promise<Account> {
     const account = await this.accounts.findById(userId, accountId)
     if (!account || account.archivedAt) throw new NotFoundError('ACCOUNT_NOT_FOUND', 'Cartão não encontrado.')
-    const row = await this.repo.upsert(userId, accountId, key, {
-      ...(input.totalCents !== undefined ? { totalCents: input.totalCents } : {}),
-      ...(input.paid !== undefined ? { paidAt: input.paid ? new Date() : null } : {}),
-    })
-    const charges = await this.charges.findInMonth(userId, key)
-    return toDto(account, row, notMineByAccount(charges.map(toMonthCharge)).get(account.id) ?? 0)
+    return account
+  }
+
+  private async notMineFor(userId: string, month: string, accountId: string): Promise<number> {
+    const charges = await this.charges.findInMonth(userId, month)
+    return notMineByAccount(charges.map(toMonthCharge)).get(accountId) ?? 0
+  }
+
+  private async paymentsResponse(userId: string, account: Account, month: string): Promise<InvoicePaymentsResponse> {
+    const row = await this.repo.findOne(userId, account.id, month)
+    const invoice = toDto(account, row ?? undefined, await this.notMineFor(userId, month, account.id))
+    return {
+      invoice,
+      suggestedCents: paymentSuggestions(invoice),
+      payments: (row?.payments ?? []).map((payment) => ({
+        id: payment.id,
+        date: payment.date.toISOString().slice(0, 10),
+        amountCents: payment.amountCents,
+      })),
+    }
   }
 
   private async load(userId: string, month: string): Promise<{ invoices: Invoice[]; totals: MonthTotals }> {
@@ -72,8 +147,13 @@ export class InvoiceService {
   }
 }
 
-function toDto(account: Account, row: InvoiceRow | undefined, notMineCents: number): Invoice {
+function sumPayments(row: InvoiceWithPayments | null | undefined): number {
+  return (row?.payments ?? []).reduce((sum, payment) => sum + payment.amountCents, 0)
+}
+
+function toDto(account: Account, row: InvoiceWithPayments | undefined, notMineCents: number): Invoice {
   const totalCents = row?.totalCents ?? 0
+  const paidCents = sumPayments(row)
   return {
     accountId: account.id,
     accountName: account.name,
@@ -82,7 +162,9 @@ function toDto(account: Account, row: InvoiceRow | undefined, notMineCents: numb
     totalCents,
     notMineCents,
     mineCents: totalCents - notMineCents,
-    paidAt: row?.paidAt?.toISOString() ?? null,
+    paidCents,
+    remainingCents: Math.max(totalCents - paidCents, 0),
+    paid: totalCents > 0 && paidCents >= totalCents,
   }
 }
 

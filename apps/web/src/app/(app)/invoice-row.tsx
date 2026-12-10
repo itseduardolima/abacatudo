@@ -21,11 +21,12 @@ export function InvoiceRow({ invoice, onOpen }: { invoice: Invoice; onOpen: () =
         )}
       </span>
       {invoice.archived && <span className="text-xs text-muted">Arquivado</span>}
-      {invoice.paidAt && <Badge>Paga</Badge>}
-      {invoice.totalCents > 0 ? (
-        <MoneyText cents={invoice.totalCents} />
+      {invoice.paid ? (
+        <Badge>Paga</Badge>
+      ) : invoice.totalCents > 0 ? (
+        <MoneyText cents={invoice.remainingCents} />
       ) : (
-        <span className="text-sm text-muted">Digitar total</span>
+        <span className="text-sm text-muted">Digitar valor</span>
       )}
     </button>
   )

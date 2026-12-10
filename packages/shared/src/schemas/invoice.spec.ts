@@ -1,4 +1,9 @@
-import { monthSummarySchema, statementsResponseSchema, updateInvoiceInputSchema } from './invoice'
+import {
+  invoicePaymentInputSchema,
+  monthSummarySchema,
+  statementsResponseSchema,
+  updateInvoiceInputSchema,
+} from './invoice'
 
 const id = '11111111-1111-4111-8111-111111111111'
 
@@ -15,7 +20,9 @@ describe('monthSummarySchema', () => {
           totalCents: 1000,
           notMineCents: 0,
           mineCents: 1000,
-          paidAt: null,
+          paidCents: 0,
+          remainingCents: 0,
+          paid: false,
         },
       ],
       totalCents: 1000,
@@ -41,10 +48,31 @@ describe('monthSummarySchema', () => {
 })
 
 describe('updateInvoiceInputSchema', () => {
-  it('aceita total e paga, e recusa total negativo ou decimal', () => {
-    expect(updateInvoiceInputSchema.parse({ totalCents: 0, paid: true })).toEqual({ totalCents: 0, paid: true })
-    expect(updateInvoiceInputSchema.safeParse({ totalCents: -1 }).success).toBe(false)
-    expect(updateInvoiceInputSchema.safeParse({ totalCents: 10.5 }).success).toBe(false)
+  it('aceita só o total, e recusa negativo, decimal ou valor pago', () => {
+    expect(updateInvoiceInputSchema.parse({ remainingCents: 130000 })).toEqual({ remainingCents: 130000 })
+    expect(updateInvoiceInputSchema.safeParse({ remainingCents: -1 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({ remainingCents: 10.5 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({ totalCents: 100 }).success).toBe(false)
+    expect(updateInvoiceInputSchema.safeParse({}).error?.issues[0]?.message).toBe('Informe o valor da fatura.')
+  })
+})
+
+describe('invoicePaymentInputSchema', () => {
+  it('aceita valor e data, e recusa zero, decimal, data inválida ou campo a mais', () => {
+    expect(invoicePaymentInputSchema.parse({ amountCents: 50000, date: '2026-12-10' })).toEqual({
+      amountCents: 50000,
+      date: '2026-12-10',
+    })
+    expect(invoicePaymentInputSchema.safeParse({ amountCents: 0, date: '2026-12-10' }).success).toBe(false)
+    expect(invoicePaymentInputSchema.safeParse({ amountCents: 1.5, date: '2026-12-10' }).success).toBe(false)
+    expect(invoicePaymentInputSchema.safeParse({ amountCents: 1, date: '2026-02-30' }).success).toBe(false)
+    expect(invoicePaymentInputSchema.safeParse({ amountCents: 1, date: '2026-12-10', id: 'x' }).success).toBe(false)
+  })
+
+  it('sem valor avisa em português', () => {
+    const result = invoicePaymentInputSchema.safeParse({ date: '2026-12-10' })
+    expect(result.success).toBe(false)
+    if (!result.success) expect(result.error.flatten().fieldErrors.amountCents).toEqual(['Informe o valor pago.'])
   })
 })
 

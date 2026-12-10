@@ -16,10 +16,22 @@ export interface MonthTotals {
   people: PersonTotal[]
 }
 
+const ROUND_SUGGESTIONS_CENTS = [5000, 10000, 20000]
+
+export function paymentSuggestions(invoice: Invoice): number[] {
+  if (invoice.remainingCents <= 0) return []
+  return [
+    ...new Set([...ROUND_SUGGESTIONS_CENTS.filter((cents) => cents < invoice.remainingCents), invoice.remainingCents]),
+  ]
+}
+
 // Fatura = Meu + Não é meu (03-regras-negocio § A conta do mês).
 export function computeMonth(invoices: Invoice[], charges: MonthCharge[]): MonthTotals {
   const totalCents = invoices.reduce((sum, invoice) => sum + invoice.totalCents, 0)
-  const unpaidCents = invoices.reduce((sum, invoice) => sum + (invoice.paidAt ? 0 : Math.max(invoice.mineCents, 0)), 0)
+  const unpaidCents = invoices.reduce(
+    (sum, invoice) => sum + Math.min(Math.max(invoice.mineCents, 0), invoice.remainingCents),
+    0,
+  )
   const byPerson = new Map<string, PersonTotal>()
   for (const charge of charges) {
     for (const split of charge.splits) {

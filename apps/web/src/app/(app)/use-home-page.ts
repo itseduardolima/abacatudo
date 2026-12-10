@@ -24,9 +24,9 @@ export function useHomePage() {
   const setFixedExpensePaid = useSetFixedExpensePaid()
 
   const [editing, setEditing] = useState<Invoice | null>(null)
-  const [total, setTotal] = useState('')
-  const [paid, setPaid] = useState(false)
+  const [bankValue, setBankValue] = useState('')
   const [invoiceError, setInvoiceError] = useState<string | null>(null)
+  const [bankValueError, setBankValueError] = useState<string | null>(null)
   const [paidError, setPaidError] = useState<string | null>(null)
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set())
 
@@ -36,9 +36,9 @@ export function useHomePage() {
 
   const openInvoice = (invoice: Invoice) => {
     setEditing(invoice)
-    setTotal(invoice.totalCents > 0 ? maskMoneyInput(String(invoice.totalCents)) : '')
-    setPaid(Boolean(invoice.paidAt))
+    setBankValue(invoice.totalCents > 0 ? maskMoneyInput(String(invoice.remainingCents)) : '')
     setInvoiceError(null)
+    setBankValueError(null)
   }
 
   const closeInvoice = () => setEditing(null)
@@ -46,13 +46,15 @@ export function useHomePage() {
   const saveInvoice = async () => {
     if (!editing) return
     setInvoiceError(null)
-    const totalCents = total ? parseMoneyInput(total) : 0
+    setBankValueError(null)
+    const remainingCents = bankValue ? parseMoneyInput(bankValue) : 0
     try {
-      await updateInvoice.mutateAsync({ accountId: editing.accountId, month, input: { totalCents, paid } })
+      await updateInvoice.mutateAsync({ accountId: editing.accountId, month, input: { remainingCents } })
       setEditing(null)
     } catch (error) {
-      if (error instanceof ApiClientError) setInvoiceError(error.error.message)
-      else throw error
+      if (!(error instanceof ApiClientError)) throw error
+      if (error.error.details?.field === 'remainingCents') setBankValueError(error.error.message)
+      else setInvoiceError(error.error.message)
     }
   }
 
@@ -83,10 +85,12 @@ export function useHomePage() {
     pace: pace.data,
     fixedExpenses: fixedExpenses.data ?? [],
     editing,
-    total,
-    paid,
-    setTotal,
-    setPaid,
+    bankValue,
+    setBankValue: (value: string) => {
+      setBankValue(value)
+      setBankValueError(null)
+    },
+    bankValueError,
     openInvoice,
     closeInvoice,
     saveInvoice,

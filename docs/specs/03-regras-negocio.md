@@ -9,7 +9,8 @@ todo "mês" e "dia" em `America/Manaus`.
 Decisão de produto (2026-12-09): **o sistema não fala com banco nenhum.** Tudo
 é digitado pelo User, e só o necessário:
 
-- o **total da fatura** de cada cartão no mês, copiado do app do banco;
+- o **valor da fatura** de cada cartão no mês como o app do banco mostra (já
+  descontados os adiantamentos);
 - as compras que **não são dele** (de quem usou o cartão), com a divisão
   quando a compra foi dividida;
 - **renda** e **gastos fixos**.
@@ -84,10 +85,30 @@ fechamento e vencimento de cartão.
 - **Fatura = cartão + mês** (`AAAA-MM`). O mês é o rótulo que o User usa para
   aquela fatura (o mesmo do app do banco); o sistema não calcula ciclo nem
   fechamento.
-- O User digita o **total** (`totalCents`, ≥ 0) e pode atualizar quantas vezes
-  quiser enquanto a fatura está aberta. Fatura não digitada vale zero.
-- O User marca a fatura como **paga** (`paidAt`) e pode desmarcar. Marcar não
-  muda nenhum gasto; só tira a fatura do "Falta pagar".
+- O User digita o **valor que o app do banco mostra** para a fatura (≥ 0). O
+  banco já mostra esse valor descontando os adiantamentos, então ele é o que
+  **falta** da fatura. O User atualiza quantas vezes quiser (compras novas
+  entram assim). Fatura não digitada vale zero.
+- **Total da fatura** (`totalCents`, backend) = valor do banco + já pago no
+  momento em que o User salva: é o total das compras, base do Meu. Lançar ou
+  apagar um pagamento não muda o total; muda só o que falta.
+- Quando paga uma parte, o User **lança o pagamento** em vez de redigitar o
+  valor do banco: lançar baixa o que falta e guarda o registro; redigitar sem
+  lançar baixaria o total (e o Meu).
+- O User registra cada **pagamento** da fatura (`InvoicePayment`: data e
+  valor > 0). Adiantamento em partes é um pagamento por vez; a lista fica como
+  registro, da data mais recente para a mais antiga. A data vem com hoje e
+  pode ser trocada.
+- **Já pago** = soma dos pagamentos da fatura (backend). **Falta** = total −
+  já pago (o número do banco). A API recusa um pagamento maior que o que falta.
+- Sugestões de valor (backend): R$ 50, R$ 100 e R$ 200 (só os menores que o
+  que falta) e o que falta da fatura (total − já pago), sem repetir valor; com
+  a fatura paga, nenhuma. Tocar numa sugestão
+  só preenche o valor; o pagamento é registrado quando o User lança.
+- O User apaga um pagamento lançado errado (com confirmação); não há editar:
+  corrigir é apagar e lançar de novo.
+- A fatura está **paga** quando o total é maior que zero e o já pago chega
+  ao total. Pagar não muda nenhum gasto; só reduz o "Falta pagar".
 - Qualquer mês pode ser editado (corrigir um total antigo é legítimo).
 
 ## Não é meu (Charge)
@@ -188,10 +209,14 @@ sobra = teto − gasto
 - **Gasto fixo pago**: o User marca cada gasto fixo como pago **no mês**
   (`FixedExpensePayment`: um por gasto fixo e mês). Vale só aquele mês; no
   seguinte volta a pendente. Marcar não muda gasto, teto nem sobra.
-- **Falta pagar** = Meu dos cartões cuja fatura do mês está sem `paidAt`
-  (total − Não é meu do cartão, nunca abaixo de zero) + gastos fixos ativos
-  não pagos no mês. O que é de outras pessoas não entra: a cobrança delas é só
-  a mensagem.
+- **Falta pagar** = soma, por cartão, do **menor** entre o Meu do cartão
+  (nunca abaixo de zero) e o que ainda falta da fatura (total − já pago, nunca
+  abaixo de zero) + gastos fixos ativos não pagos no mês. Assim um adiantamento
+  nunca faz o "Falta pagar" mostrar menos do que o banco ainda cobra, até o
+  limite da minha parte. O que é de outras pessoas não entra: a cobrança delas
+  é só a mensagem.
+  - Exemplo: fatura R$ 2.000, Meu R$ 1.500, já pago R$ 1.000 → falta da
+    fatura R$ 1.000 → Falta pagar do cartão R$ 1.000.
 - Sem envelopes, alertas, meta de poupança, benefício ou quinzenas.
 
 ## Meus gastos (PersonalNote)

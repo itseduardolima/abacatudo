@@ -46,9 +46,16 @@ dele valem o visual e os componentes. As telas atuais (decisão de
 
 1. **Início**: seletor de mês; card escuro (`inverse`) com o **"Meu"** em
    display lima, teto e sobra (sem ritmo nem valor por dia); "Falta pagar";
-   faturas do mês (um cartão por linha, total digitado, Meu do cartão quando
-   há anotação nele, "paga"; tocar abre o sheet para digitar o total e marcar
-   paga); gastos fixos. O total por pessoa fica só no "Não é meu".
+   faturas do mês (um cartão por linha com o que falta, igual ao app do banco,
+   Meu do cartão quando há anotação nele, selo "paga" quando quitada; tocar
+   abre o sheet com "Valor no app do banco", o pago e o total das compras, e
+   um link para os **Pagamentos** da fatura);
+   gastos fixos. O total por pessoa fica só no "Não é meu".
+   - **Pagamentos da fatura** (`/invoice-payments?account=&month=`): já pago
+     grande, "pago de" total, barra e o que falta (ou "Fatura paga"); o botão "Novo
+     pagamento" abre o formulário ali mesmo (valor com sugestões tocáveis
+     vindas da API, data no calendário próprio, "Cancelar"; fecha ao lançar) e,
+     embaixo, os lançados (data e valor, apagar com confirmação).
 2. **Não é meu** (`/charges`): seletor de mês, total do mês (ou filtrado, vindo
    da API), busca e filtros de cartão e pessoa, lista das anotações com o
    cartão, as pessoas e a parcela `n/N`; "Anotar" abre o bottom sheet (cartão,
