@@ -32,7 +32,7 @@ export default function HomePage() {
       {!home.isLoading && hasNoCard && (
         <section className="rounded-card bg-canvas px-5 py-6 shadow-hair">
           <p className="text-lg font-bold text-ink">Nenhum cartão ainda</p>
-          <p className="mt-1 text-sm text-muted">Cadastre seus cartões para digitar o total de cada fatura.</p>
+          <p className="mt-1 text-sm text-muted">Cadastre seus cartões para digitar o valor de cada fatura.</p>
           <Link
             href="/accounts"
             className="mt-4 inline-flex min-h-control items-center rounded-pill bg-primary px-6 font-medium text-primary-ink"
@@ -58,7 +58,7 @@ export default function HomePage() {
           />
           {summary.mineCents < 0 && (
             <p className="text-sm text-muted">
-              O &quot;Meu&quot; ficou negativo: digite o total das faturas de {formatMonthName(home.month)}.
+              O &quot;Meu&quot; ficou negativo: digite o valor das faturas de {formatMonthName(home.month)}.
             </p>
           )}
 
@@ -86,10 +86,9 @@ export default function HomePage() {
         <InvoiceSheet
           invoice={home.editing}
           month={home.month}
-          total={home.total}
-          paid={home.paid}
-          onTotalChange={home.setTotal}
-          onPaidChange={home.setPaid}
+          bankValue={home.bankValue}
+          onBankValueChange={home.setBankValue}
+          bankValueError={home.bankValueError}
           onSave={() => void home.saveInvoice()}
           onClose={home.closeInvoice}
           isSaving={home.isSavingInvoice}

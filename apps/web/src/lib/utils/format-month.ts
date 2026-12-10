@@ -83,3 +83,13 @@ export function formatMonthYear(monthKeyValue: string): string {
   const label = MONTH_YEAR_FORMATTER.format(new Date(`${monthKeyValue}-15T12:00:00Z`))
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
+
+const DAY_SHORT_MONTH_FORMATTER = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'short' })
+
+export function dayAndShortMonth(dateKey: string): { day: string; month: string } {
+  const parts = DAY_SHORT_MONTH_FORMATTER.formatToParts(new Date(`${dateKey}T12:00:00Z`))
+  return {
+    day: parts.find((part) => part.type === 'day')?.value ?? '',
+    month: (parts.find((part) => part.type === 'month')?.value ?? '').replace('.', ''),
+  }
+}

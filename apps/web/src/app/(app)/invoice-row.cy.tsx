@@ -9,25 +9,35 @@ const invoice: Invoice = {
   totalCents: 123456,
   notMineCents: 0,
   mineCents: 123456,
-  paidAt: null,
+  paidCents: 0,
+  remainingCents: 123456,
+  paid: false,
 }
 
 describe('InvoiceRow', () => {
-  it('mostra o total digitado e abre ao tocar', () => {
+  it('mostra o que falta, igual ao app do banco, e abre ao tocar', () => {
     const onOpen = cy.stub().as('open')
-    cy.mount(<InvoiceRow invoice={invoice} onOpen={onOpen} />)
-    cy.contains('R$ 1.234,56').should('be.visible')
+    cy.mount(<InvoiceRow invoice={{ ...invoice, paidCents: 23456, remainingCents: 100000 }} onOpen={onOpen} />)
+    cy.contains('R$ 1.000,00').should('be.visible')
+    cy.contains('R$ 1.234,56').should('not.exist')
     cy.contains('Paga').should('not.exist')
     cy.contains('Meu').should('not.exist')
     cy.get('button').click()
     cy.get('@open').should('have.been.calledOnce')
   })
 
-  it('sem total pede para digitar; paga mostra o selo', () => {
+  it('sem valor pede para digitar', () => {
+    cy.mount(<InvoiceRow invoice={{ ...invoice, totalCents: 0, remainingCents: 0 }} onOpen={() => {}} />)
+    cy.contains('Digitar valor').should('be.visible')
+  })
+
+  it('adiantamento não aparece na linha; quitada mostra o selo', () => {
+    cy.mount(<InvoiceRow invoice={{ ...invoice, paidCents: 50000, remainingCents: 73456 }} onOpen={() => {}} />)
+    cy.contains('Pago').should('not.exist')
+    cy.contains('Paga').should('not.exist')
     cy.mount(
-      <InvoiceRow invoice={{ ...invoice, totalCents: 0, paidAt: '2026-12-09T12:00:00.000Z' }} onOpen={() => {}} />,
+      <InvoiceRow invoice={{ ...invoice, paidCents: 123456, remainingCents: 0, paid: true }} onOpen={() => {}} />,
     )
-    cy.contains('Digitar total').should('be.visible')
     cy.contains('Paga').should('be.visible')
   })
 
