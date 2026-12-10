@@ -28,7 +28,7 @@ export function PersonalNoteRow({
         <span className={`min-w-0 flex-1 truncate font-medium ${note.paid ? 'text-muted' : 'text-ink'}`}>
           {note.description}
         </span>
-        <MoneyText cents={note.amountCents} className={note.paid ? 'text-muted' : ''} />
+        <MoneyText cents={note.amountCents} className={note.paid ? '!text-muted' : ''} />
       </button>
     </div>
   )

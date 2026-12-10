@@ -14,5 +14,6 @@ describe('PersonalNoteRow', () => {
   it('pago aparece marcado', () => {
     cy.mount(<PersonalNoteRow note={{ ...note, paid: true }} onOpen={cy.stub()} onTogglePaid={cy.stub()} />)
     cy.get('[aria-label="Desmarcar Mercado como pago"]').should('have.attr', 'aria-pressed', 'true')
+    cy.get('span.tabular-nums').should('have.css', 'color', 'rgb(106, 108, 106)')
   })
 })

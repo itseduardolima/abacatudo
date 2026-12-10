@@ -29,6 +29,15 @@ export function useSavePersonalNote() {
   })
 }
 
+export function useTogglePersonalNotePaid() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, paid }: { id: string; paid: boolean }) =>
+      apiRequest(`/personal-notes/${id}`, { method: 'PATCH', body: { paid }, schema: personalNoteSchema }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: PERSONAL_NOTES_QUERY_KEY }),
+  })
+}
+
 export function useDeletePersonalNote() {
   const queryClient = useQueryClient()
   return useMutation({

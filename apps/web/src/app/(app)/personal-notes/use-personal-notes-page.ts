@@ -5,7 +5,12 @@ import { useState } from 'react'
 import type { PersonalNoteFieldErrors } from './personal-note-sheet'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useMonthNavigation } from '@/hooks/use-month-navigation'
-import { useDeletePersonalNote, usePersonalNotes, useSavePersonalNote } from '@/hooks/queries/use-personal-notes'
+import {
+  useDeletePersonalNote,
+  usePersonalNotes,
+  useSavePersonalNote,
+  useTogglePersonalNotePaid,
+} from '@/hooks/queries/use-personal-notes'
 import { ApiClientError } from '@/lib/api-client'
 import { currentDateKey } from '@/lib/utils/format-month'
 import { groupNotesByDay } from '@/lib/utils/group-notes-by-day'
@@ -27,6 +32,7 @@ export function usePersonalNotesPage() {
   const { month, goToPreviousMonth, goToNextMonth } = useMonthNavigation()
   const saveNote = useSavePersonalNote()
   const deleteNote = useDeletePersonalNote()
+  const togglePaidNote = useTogglePersonalNotePaid()
 
   const [filter, setFilter] = useState<PersonalNoteFilter>(EMPTY_PERSONAL_NOTE_FILTER)
   const typedQuery = useDebouncedValue(filter.query, 300)
@@ -85,9 +91,8 @@ export function usePersonalNotesPage() {
   }
 
   const togglePaid = async (note: PersonalNote) => {
-    setError(null)
     try {
-      await saveNote.mutateAsync({ id: note.id, input: { paid: !note.paid } })
+      await togglePaidNote.mutateAsync({ id: note.id, paid: !note.paid })
     } catch (caught) {
       if (!(caught instanceof ApiClientError)) throw caught
       setListError(caught.error.message)
@@ -96,6 +101,7 @@ export function usePersonalNotesPage() {
 
   const resetFilter = (move: () => void) => () => {
     setFilter(EMPTY_PERSONAL_NOTE_FILTER)
+    setListError(null)
     move()
   }
 
