@@ -1,6 +1,7 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
+import Link from 'next/link'
 import { ChargeRow } from './charge-row'
 import { ChargeFilters } from './charge-filters'
 import { ChargeSheet } from './charge-sheet'
@@ -26,6 +27,14 @@ export default function ChargesPage() {
           onNext={page.goToNextMonth}
         />
       </div>
+
+      <Link
+        href="/personal-notes"
+        className="-mt-2 inline-flex items-center gap-1 self-start text-sm font-semibold text-border-strong underline underline-offset-4"
+      >
+        Meus gastos
+        <ChevronRight size={16} strokeWidth={2} />
+      </Link>
 
       {page.hasCharges && (
         <section className="flex items-center justify-between gap-3 rounded-card bg-canvas px-5 py-4 shadow-hair">
