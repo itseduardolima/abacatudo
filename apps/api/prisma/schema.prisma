@@ -42,6 +42,7 @@ model User {
   fixedExpenses          FixedExpense[]
   fixedExpensePayments   FixedExpensePayment[]
   personalNotes          PersonalNote[]
+  personalNotePayments   PersonalNotePayment[]
   passwordResetTokens    PasswordResetToken[]
   invites                Invite[]
   twoFactorRecoveryCodes TwoFactorRecoveryCode[]
@@ -158,9 +159,10 @@ model Account {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  invoices Invoice[]
-  charges  Charge[]
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices      Invoice[]
+  charges       Charge[]
+  personalNotes PersonalNote[]
 
   @@index([userId])
 }
@@ -267,16 +269,32 @@ model BudgetMonth {
 }
 
 model PersonalNote {
-  id          String    @id @default(uuid())
-  userId      String
-  description String
-  amountCents Int
-  date        DateTime  @db.Date
-  paidAt      DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id               String   @id @default(uuid())
+  userId           String
+  accountId        String
+  description      String
+  amountCents      Int
+  installmentTotal Int      @default(1)
+  firstDate        DateTime @db.Date
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  Account               @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  payments PersonalNotePayment[]
 
-  @@index([userId, date])
+  @@index([userId, firstDate])
+}
+
+model PersonalNotePayment {
+  noteId            String
+  userId            String
+  installmentNumber Int
+  paidAt            DateTime @default(now())
+
+  note PersonalNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, installmentNumber])
+  @@index([userId])
 }
