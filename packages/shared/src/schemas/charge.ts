@@ -27,7 +27,13 @@ export const chargeInputSchema = z
 export type ChargeInput = z.infer<typeof chargeInputSchema>
 
 export const chargeSplitSchema = z
-  .object({ personId: idSchema, personName: z.string(), isSelf: z.boolean(), amountCents: centsSchema })
+  .object({
+    personId: idSchema,
+    personName: z.string(),
+    isSelf: z.boolean(),
+    amountCents: centsSchema,
+    paid: z.boolean(),
+  })
   .strict()
 export type ChargeSplit = z.infer<typeof chargeSplitSchema>
 
@@ -52,11 +58,23 @@ export const chargesQuerySchema = z
     accountId: idSchema.optional(),
     personId: idSchema.optional(),
     q: z.string().trim().max(80).optional(),
+    status: z.enum(['pending', 'received']).optional(),
   })
   .strict()
 export type ChargesQuery = z.infer<typeof chargesQuerySchema>
 
 export const chargesResponseSchema = z
-  .object({ month: monthKeySchema, charges: z.array(chargeSchema), totalCents: centsSchema })
+  .object({
+    month: monthKeySchema,
+    charges: z.array(chargeSchema),
+    totalCents: centsSchema,
+    receivedCents: centsSchema,
+    pendingCents: centsSchema,
+  })
   .strict()
 export type ChargesResponse = z.infer<typeof chargesResponseSchema>
+
+export const chargePaidInputSchema = z
+  .object({ personId: idSchema, paid: z.boolean({ required_error: 'Informe se está pago.' }) })
+  .strict()
+export type ChargePaidInput = z.infer<typeof chargePaidInputSchema>

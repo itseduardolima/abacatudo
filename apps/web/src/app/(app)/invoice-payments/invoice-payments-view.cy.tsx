@@ -20,9 +20,10 @@ const invoice: Invoice = {
 const withPayments: InvoicePaymentsResponse = {
   invoice,
   suggestedCents: [5000, 10000, 20000, 80000],
+  fromChargesCents: 0,
   payments: [
-    { id: '00000000-0000-4000-8000-0000000000a1', date: '2026-12-09', amountCents: 50000 },
-    { id: '00000000-0000-4000-8000-0000000000a2', date: '2026-12-05', amountCents: 70000 },
+    { id: '00000000-0000-4000-8000-0000000000a1', date: '2026-12-09', amountCents: 50000, charge: null },
+    { id: '00000000-0000-4000-8000-0000000000a2', date: '2026-12-05', amountCents: 70000, charge: null },
   ],
 }
 
@@ -52,8 +53,9 @@ describe('InvoicePaymentsView', () => {
     cy.intercept('POST', `/api/invoices/${accountId}/payments?month=2026-12`, {
       invoice: { ...invoice, paidCents: 150000, remainingCents: 50000 },
       suggestedCents: [5000, 10000, 20000, 50000],
+      fromChargesCents: 0,
       payments: [
-        { id: '00000000-0000-4000-8000-0000000000a3', date: '2026-12-10', amountCents: 30000 },
+        { id: '00000000-0000-4000-8000-0000000000a3', date: '2026-12-10', amountCents: 30000, charge: null },
         ...withPayments.payments,
       ],
     }).as('add')
@@ -83,6 +85,7 @@ describe('InvoicePaymentsView', () => {
     cy.intercept('POST', `/api/invoices/${accountId}/payments?month=2026-12`, {
       invoice: { ...invoice, paidCents: 200000, remainingCents: 0, paid: true },
       suggestedCents: [],
+      fromChargesCents: 0,
       payments: withPayments.payments,
     }).as('rest')
     mountView()
@@ -118,6 +121,7 @@ describe('InvoicePaymentsView', () => {
     cy.intercept('DELETE', '/api/invoices/payments/*', {
       invoice,
       suggestedCents: [],
+      fromChargesCents: 0,
       payments: [withPayments.payments[1]!],
     }).as('delete')
     mountView()
@@ -126,5 +130,31 @@ describe('InvoicePaymentsView', () => {
     cy.contains('[role=alertdialog] button', 'Apagar').click()
     cy.wait('@delete')
     cy.get('[aria-label=Pagamentos] li').should('have.length', 1)
+  })
+
+  it('pagamento do Não é meu mostra de quem veio, sem lixeira, e o resumo diz quanto veio de lá', () => {
+    cy.intercept('GET', `/api/invoices/${accountId}/payments?month=2026-12`, {
+      ...withPayments,
+      fromChargesCents: 3000,
+      payments: [
+        {
+          id: '00000000-0000-4000-8000-0000000000a4',
+          date: '2026-12-11',
+          amountCents: 3000,
+          charge: { personName: 'Ana', description: 'Jantar', installmentNumber: 3, installmentTotal: 10 },
+        },
+        ...withPayments.payments,
+      ],
+    }).as('fromCharge')
+    mountView()
+    cy.wait('@fromCharge')
+    cy.get('[aria-label=Resumo]').should('contain.text', 'vieram do Não é meu')
+    cy.get('[aria-label=Pagamentos] li')
+      .first()
+      .should('contain.text', 'Ana · Jantar 3/10')
+      .and('contain.text', 'A')
+      .find('[aria-label^="Apagar pagamento de"]')
+      .should('not.exist')
+    cy.get('[aria-label^="Apagar pagamento de"]').should('have.length', 2)
   })
 })

@@ -5,7 +5,13 @@ import { PRISMA, setUserInTransaction, type PrismaService } from '../../prisma/p
 const WITH_SPLITS = {
   account: { select: { name: true, bankLogo: true } },
   splits: {
-    select: { personId: true, amountCents: true, person: { select: { name: true, isSelf: true } } },
+    select: {
+      id: true,
+      personId: true,
+      amountCents: true,
+      person: { select: { name: true, isSelf: true } },
+      payments: { select: { installmentNumber: true } },
+    },
     orderBy: { createdAt: 'asc' },
   },
 } satisfies Prisma.ChargeInclude

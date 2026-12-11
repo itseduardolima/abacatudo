@@ -15,6 +15,19 @@ Regra de marcação: só marque `[x]` quando bater a Definition of Done de
 `docs/scrum/SPRINTS.md` (typecheck + testes + teste de isolamento com 2 Users,
 sem conta de dinheiro no frontend) — não quando o código só "existe".
 
+## Recebido no Não é meu
+
+Marcar a parte de uma pessoa como paga (por pessoa e por parcela) lança um
+pagamento na fatura do cartão. Regras no spec 03 § Recebido.
+
+- [x] Specs 00, 03, 04, 06 e `CLAUDE.md`
+- [x] Banco e shared: `InvoicePayment` ligado à fatia e à parcela
+- [x] API: marcar/desmarcar, recebido e pendente, filtro de status, editar
+      desmarca, mensagem só com o pendente; testes com dois usuários
+- [x] Web: círculo e chips de pago, resumo e filtro de status, registro em
+      Pagamentos sem lixeira
+- [ ] Deploy pelo merge
+
 ## Adiantamento de fatura
 
 Pagar a fatura em partes: cada pagamento é registrado (data e valor) e o já

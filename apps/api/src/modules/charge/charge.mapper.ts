@@ -20,10 +20,18 @@ export function earliestFirstMonthFor(month: string, maxInstallments: number): s
   return shiftMonthKey(month, -(maxInstallments - 1))
 }
 
+export function isSplitPaid(
+  split: { payments: { installmentNumber: number | null }[] },
+  installmentNumber: number,
+): boolean {
+  return split.payments.some((payment) => payment.installmentNumber === installmentNumber)
+}
+
 export interface ChargeListFilter {
   accountId?: string
   personId?: string
   q?: string
+  status?: 'pending' | 'received'
 }
 
 interface FilterableCharge {
@@ -31,7 +39,7 @@ interface FilterableCharge {
   accountName: string
   description: string
   amountCents: number
-  splits: { personId: string; personName: string; isSelf: boolean; amountCents: number }[]
+  splits: { personId: string; personName: string; isSelf: boolean; amountCents: number; paid: boolean }[]
 }
 
 export function normalizeSearch(value: string): string {
@@ -57,17 +65,21 @@ function searchableText(charge: FilterableCharge): string {
 export function filterCharges<T extends FilterableCharge>(
   charges: T[],
   filter: ChargeListFilter,
-): { charges: T[]; totalCents: number } {
+): { charges: T[]; totalCents: number; receivedCents: number; pendingCents: number } {
   const query = normalizeSearch(filter.q ?? '')
+  const counted = (split: T['splits'][number]) =>
+    !split.isSelf &&
+    (!filter.personId || split.personId === filter.personId) &&
+    (!filter.status || split.paid === (filter.status === 'received'))
   const matching = charges.filter(
     (charge) =>
       (!filter.accountId || charge.accountId === filter.accountId) &&
       (!filter.personId || charge.splits.some((split) => split.personId === filter.personId)) &&
+      (!filter.status || charge.splits.some(counted)) &&
       (!query || searchableText(charge).includes(query)),
   )
-  const totalCents = matching
-    .flatMap((charge) => charge.splits)
-    .filter((split) => !split.isSelf && (!filter.personId || split.personId === filter.personId))
-    .reduce((sum, split) => sum + split.amountCents, 0)
-  return { charges: matching, totalCents }
+  const splits = matching.flatMap((charge) => charge.splits).filter(counted)
+  const receivedCents = splits.filter((split) => split.paid).reduce((sum, split) => sum + split.amountCents, 0)
+  const pendingCents = splits.filter((split) => !split.paid).reduce((sum, split) => sum + split.amountCents, 0)
+  return { charges: matching, totalCents: receivedCents + pendingCents, receivedCents, pendingCents }
 }

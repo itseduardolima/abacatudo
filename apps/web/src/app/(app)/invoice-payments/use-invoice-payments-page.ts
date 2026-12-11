@@ -59,6 +59,7 @@ export function useInvoicePaymentsPage(accountId: string, month: string) {
     today,
     invoice: payments.data?.invoice,
     payments: payments.data?.payments ?? [],
+    fromChargesCents: payments.data?.fromChargesCents ?? 0,
     isLoading: payments.isPending && accountId !== '',
     loadError: payments.error instanceof ApiClientError ? payments.error.error.message : null,
     amount,

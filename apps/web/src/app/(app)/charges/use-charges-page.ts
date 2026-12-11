@@ -10,7 +10,7 @@ import { useAccounts } from '@/hooks/queries/use-accounts'
 import { useCharges } from '@/hooks/queries/use-charges'
 import { useMonthSummary } from '@/hooks/queries/use-month-summary'
 import { usePeople } from '@/hooks/queries/use-people'
-import { useDeleteCharge, useSaveCharge } from '@/hooks/queries/use-save-charge'
+import { useDeleteCharge, useSaveCharge, useSetChargePaid } from '@/hooks/queries/use-save-charge'
 import { ApiClientError } from '@/lib/api-client'
 import { EMPTY_CHARGE_FILTER, isFilterActive, type ChargeFilter } from '@/lib/utils/charge-filter'
 import {
@@ -43,6 +43,8 @@ export function useChargesPage() {
   const accounts = useAccounts()
   const saveCharge = useSaveCharge()
   const deleteCharge = useDeleteCharge()
+  const setChargePaid = useSetChargePaid()
+  const [listError, setListError] = useState<string | null>(null)
   const statementsSheet = useStatementsSheet(month)
 
   const [editing, setEditing] = useState<Charge | null>(null)
@@ -112,6 +114,18 @@ export function useChargesPage() {
     }
   }
 
+  const togglePaid = async (charge: Charge, personId: string) => {
+    const split = charge.splits.find((item) => item.personId === personId)
+    if (!split) return
+    setListError(null)
+    try {
+      await setChargePaid.mutateAsync({ id: charge.id, month, personId, paid: !split.paid })
+    } catch (caught) {
+      if (!(caught instanceof ApiClientError)) throw caught
+      setListError(caught.error.message)
+    }
+  }
+
   const togglePerson = (personId: string) => {
     setFieldErrors((current) => ({ ...current, personIds: undefined }))
     setForm((current) => ({
@@ -152,6 +166,10 @@ export function useChargesPage() {
     hasCharges: filterPeople.length > 0 || monthCharges.length > 0,
     charges: monthCharges,
     totalCents: charges.data?.totalCents ?? 0,
+    receivedCents: charges.data?.receivedCents ?? 0,
+    pendingCents: charges.data?.pendingCents ?? 0,
+    listError,
+    togglePaid: (charge: Charge, personId: string) => void togglePaid(charge, personId),
     filter,
     isFiltering: isFilterActive(filter),
     filterCards,
@@ -159,6 +177,7 @@ export function useChargesPage() {
     setQuery: (query: string) => setFilter((current) => ({ ...current, query })),
     setCardFilter: (accountId: string | null) => setFilter((current) => ({ ...current, accountId })),
     setPersonFilter: (personId: string | null) => setFilter((current) => ({ ...current, personId })),
+    setStatusFilter: (status: ChargeFilter['status']) => setFilter((current) => ({ ...current, status })),
     clearFilter: () => setFilter(EMPTY_CHARGE_FILTER),
     statementsSheet,
     isSheetOpen,

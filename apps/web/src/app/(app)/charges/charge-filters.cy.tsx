@@ -18,6 +18,7 @@ describe('ChargeFilters', () => {
         onQueryChange={cy.stub().as('query')}
         onCardChange={cy.stub().as('card')}
         onPersonChange={cy.stub().as('person')}
+        onStatusChange={cy.stub().as('status')}
         onClear={cy.stub().as('clear')}
       />,
     )
@@ -31,6 +32,8 @@ describe('ChargeFilters', () => {
     cy.get('@card').should('have.been.calledWith', null)
     cy.get('select[aria-label="Filtrar por pessoa"]').select('Bia', { force: true })
     cy.get('@person').should('have.been.calledWith', 'p-bia')
+    cy.get('select[aria-label="Filtrar por status"]').select('Recebidos', { force: true })
+    cy.get('@status').should('have.been.calledWith', 'received')
     cy.get('[aria-label="Limpar filtros"]').click()
     cy.get('@clear').should('have.been.calledOnce')
   })

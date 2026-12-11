@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import type { Account } from '@prisma/client'
 import type {
+  Charge,
+  ChargePaidInput,
   Invoice,
   InvoicePaymentInput,
   InvoicePaymentsResponse,
@@ -8,9 +10,10 @@ import type {
   StatementsResponse,
   UpdateInvoiceInput,
 } from '@gastos/shared'
-import { resolveMonthKey } from '../../common/date/timezone'
+import { dateKey, resolveMonthKey } from '../../common/date/timezone'
 import { DomainError, NotFoundError } from '../../common/errors/domain.error'
 import { AccountRepository } from '../account/account.repository'
+import { isSplitPaid } from '../charge/charge.mapper'
 import { ChargeService, type ChargeInMonth } from '../charge/charge.service'
 import {
   buildStatements,
@@ -21,7 +24,7 @@ import {
   type MonthTotals,
   paymentSuggestions,
 } from './invoice.mapper'
-import { InvoiceRepository, type InvoiceWithPayments } from './invoice.repository'
+import { InvoiceRepository, type InvoiceWithPaymentDetails, type InvoiceWithPayments } from './invoice.repository'
 
 @Injectable()
 export class InvoiceService {
@@ -83,9 +86,56 @@ export class InvoiceService {
   ): Promise<InvoicePaymentsResponse> {
     const key = resolveMonthKey(month)
     const account = await this.activeAccount(userId, accountId)
-    const current = await this.repo.findOne(userId, accountId, key)
+    const invoiceId = await this.invoiceWithRoomFor(userId, accountId, key, input.amountCents)
+    await this.repo.addPayment(userId, invoiceId, input.date, input.amountCents)
+    return this.paymentsResponse(userId, account, key)
+  }
+
+  async setChargePaid(
+    userId: string,
+    chargeId: string,
+    month: string | undefined,
+    input: ChargePaidInput,
+  ): Promise<Charge> {
+    const key = resolveMonthKey(month)
+    const found = await this.charges.findInstallment(userId, chargeId, key)
+    if (!found) throw new DomainError('CHARGE_NOT_IN_MONTH', 'A compra não tem parcela neste mês.', 422)
+    const { charge, installmentNumber } = found
+    const split = charge.splits.find((item) => item.personId === input.personId && !item.person.isSelf)
+    if (!split) throw new NotFoundError('PERSON_NOT_FOUND', 'Pessoa não encontrada na compra.')
+    const alreadyPaid = isSplitPaid(split, installmentNumber)
+    if (input.paid && !alreadyPaid) {
+      const invoiceId = await this.invoiceWithRoomFor(userId, charge.accountId, key, split.amountCents)
+      await this.repo.addPayment(userId, invoiceId, dateKey(new Date()), split.amountCents, {
+        splitId: split.id,
+        installmentNumber,
+      })
+    }
+    if (!input.paid && alreadyPaid) await this.repo.deleteChargePayment(userId, split.id, installmentNumber)
+    return this.charges.getInMonth(userId, chargeId, key)
+  }
+
+  async deletePayment(userId: string, paymentId: string): Promise<InvoicePaymentsResponse> {
+    const payment = await this.repo.findPayment(userId, paymentId)
+    if (!payment) throw new NotFoundError('PAYMENT_NOT_FOUND', 'Pagamento não encontrado.')
+    if (payment.splitId) {
+      throw new DomainError('PAYMENT_FROM_CHARGE', 'Este pagamento veio do Não é meu: desmarque lá.', 422)
+    }
+    const account = await this.accounts.findById(userId, payment.invoice.accountId)
+    if (!account) throw new NotFoundError('ACCOUNT_NOT_FOUND', 'Cartão não encontrado.')
+    await this.repo.deletePayment(userId, paymentId)
+    return this.paymentsResponse(userId, account, payment.invoice.month)
+  }
+
+  private async invoiceWithRoomFor(
+    userId: string,
+    accountId: string,
+    month: string,
+    amountCents: number,
+  ): Promise<string> {
+    const current = await this.repo.findOne(userId, accountId, month)
     const remainingCents = Math.max((current?.totalCents ?? 0) - sumPayments(current), 0)
-    if (!current || input.amountCents > remainingCents) {
+    if (!current || amountCents > remainingCents) {
       throw new DomainError(
         'PAYMENT_ABOVE_REMAINING',
         `O pagamento passa do que falta da fatura (${formatBrl(remainingCents)}).`,
@@ -93,17 +143,7 @@ export class InvoiceService {
         { field: 'amountCents' },
       )
     }
-    await this.repo.addPayment(userId, current.id, input.date, input.amountCents)
-    return this.paymentsResponse(userId, account, key)
-  }
-
-  async deletePayment(userId: string, paymentId: string): Promise<InvoicePaymentsResponse> {
-    const payment = await this.repo.findPayment(userId, paymentId)
-    if (!payment) throw new NotFoundError('PAYMENT_NOT_FOUND', 'Pagamento não encontrado.')
-    const account = await this.accounts.findById(userId, payment.invoice.accountId)
-    if (!account) throw new NotFoundError('ACCOUNT_NOT_FOUND', 'Cartão não encontrado.')
-    await this.repo.deletePayment(userId, paymentId)
-    return this.paymentsResponse(userId, account, payment.invoice.month)
+    return current.id
   }
 
   private async activeAccount(userId: string, accountId: string): Promise<Account> {
@@ -123,11 +163,10 @@ export class InvoiceService {
     return {
       invoice,
       suggestedCents: paymentSuggestions(invoice),
-      payments: (row?.payments ?? []).map((payment) => ({
-        id: payment.id,
-        date: payment.date.toISOString().slice(0, 10),
-        amountCents: payment.amountCents,
-      })),
+      fromChargesCents: (row?.payments ?? [])
+        .filter((payment) => payment.splitId)
+        .reduce((sum, payment) => sum + payment.amountCents, 0),
+      payments: (row?.payments ?? []).map(toPaymentDto),
     }
   }
 
@@ -168,6 +207,25 @@ function toDto(account: Account, row: InvoiceWithPayments | undefined, notMineCe
   }
 }
 
+function toPaymentDto(
+  payment: InvoiceWithPaymentDetails['payments'][number],
+): InvoicePaymentsResponse['payments'][number] {
+  return {
+    id: payment.id,
+    date: payment.date.toISOString().slice(0, 10),
+    amountCents: payment.amountCents,
+    charge:
+      payment.split && payment.installmentNumber
+        ? {
+            personName: payment.split.person.name,
+            description: payment.split.charge.description,
+            installmentNumber: payment.installmentNumber,
+            installmentTotal: payment.split.charge.installmentTotal,
+          }
+        : null,
+  }
+}
+
 function toMonthCharge({ charge, installmentNumber }: ChargeInMonth): MonthCharge {
   return {
     accountId: charge.accountId,
@@ -179,6 +237,7 @@ function toMonthCharge({ charge, installmentNumber }: ChargeInMonth): MonthCharg
       personName: split.person.name,
       isSelf: split.person.isSelf,
       amountCents: split.amountCents,
+      paid: isSplitPaid(split, installmentNumber),
     })),
   }
 }

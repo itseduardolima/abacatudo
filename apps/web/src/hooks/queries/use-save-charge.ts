@@ -8,7 +8,13 @@ import { MONTH_SUMMARY_QUERY_KEY } from './use-month-summary'
 import { STATEMENTS_QUERY_KEY } from './use-statements'
 
 function invalidateMonth(queryClient: QueryClient) {
-  for (const queryKey of [CHARGES_QUERY_KEY, MONTH_SUMMARY_QUERY_KEY, STATEMENTS_QUERY_KEY, ['budget-pace']]) {
+  for (const queryKey of [
+    CHARGES_QUERY_KEY,
+    MONTH_SUMMARY_QUERY_KEY,
+    STATEMENTS_QUERY_KEY,
+    ['budget-pace'],
+    ['invoice-payments'],
+  ]) {
     void queryClient.invalidateQueries({ queryKey })
   }
 }
@@ -20,6 +26,19 @@ export function useSaveCharge() {
       apiRequest(id ? `/charges/${id}` : '/charges', {
         method: id ? 'PUT' : 'POST',
         body: input,
+        schema: chargeSchema,
+      }),
+    onSuccess: () => invalidateMonth(queryClient),
+  })
+}
+
+export function useSetChargePaid() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, month, personId, paid }: { id: string; month: string; personId: string; paid: boolean }) =>
+      apiRequest(`/charges/${id}/paid?month=${month}`, {
+        method: 'PUT',
+        body: { personId, paid },
         schema: chargeSchema,
       }),
     onSuccess: () => invalidateMonth(queryClient),

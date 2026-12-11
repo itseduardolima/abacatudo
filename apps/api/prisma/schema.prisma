@@ -215,9 +215,10 @@ model Split {
   amountCents Int
   createdAt   DateTime @default(now())
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  charge Charge @relation(fields: [chargeId], references: [id], onDelete: Cascade)
-  person Person @relation(fields: [personId], references: [id])
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  charge   Charge           @relation(fields: [chargeId], references: [id], onDelete: Cascade)
+  person   Person           @relation(fields: [personId], references: [id])
+  payments InvoicePayment[]
 
   @@unique([chargeId, personId])
   @@index([userId])
@@ -301,16 +302,20 @@ model PersonalNotePayment {
 }
 
 model InvoicePayment {
-  id          String   @id @default(uuid())
-  invoiceId   String
-  userId      String
-  date        DateTime @db.Date
-  amountCents Int
-  createdAt   DateTime @default(now())
+  id                String   @id @default(uuid())
+  invoiceId         String
+  userId            String
+  date              DateTime @db.Date
+  amountCents       Int
+  splitId           String?
+  installmentNumber Int?
+  createdAt         DateTime @default(now())
 
   invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  split   Split?  @relation(fields: [splitId], references: [id], onDelete: Cascade)
 
+  @@unique([splitId, installmentNumber])
   @@index([invoiceId])
   @@index([userId])
 }

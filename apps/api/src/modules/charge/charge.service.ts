@@ -11,7 +11,7 @@ import { DomainError, NotFoundError } from '../../common/errors/domain.error'
 import { AccountRepository } from '../account/account.repository'
 import { PersonRepository } from '../person/person.repository'
 import { splitEqually } from '../split/split-equally'
-import { earliestFirstMonthFor, filterCharges, firstMonthFor, installmentNumberIn } from './charge.mapper'
+import { earliestFirstMonthFor, filterCharges, firstMonthFor, installmentNumberIn, isSplitPaid } from './charge.mapper'
 import { ChargeRepository, type ChargeData, type ChargeWithSplits } from './charge.repository'
 
 const NOT_FOUND = () => new NotFoundError('CHARGE_NOT_FOUND', 'Anotação não encontrada.')
@@ -32,8 +32,7 @@ export class ChargeService {
   async list(userId: string, query: ChargesQuery = {}): Promise<ChargesResponse> {
     const key = resolveMonthKey(query.month)
     const items = await this.findInMonth(userId, key)
-    const { charges, totalCents } = filterCharges(items.map(toDto), query)
-    return { month: key, charges, totalCents }
+    return { month: key, ...filterCharges(items.map(toDto), query) }
   }
 
   async findInMonth(userId: string, month: string): Promise<ChargeInMonth[]> {
@@ -42,6 +41,13 @@ export class ChargeService {
       const installmentNumber = installmentNumberIn(charge.firstMonth, charge.installmentTotal, month)
       return installmentNumber === null ? [] : [{ charge, installmentNumber }]
     })
+  }
+
+  async findInstallment(userId: string, id: string, month: string): Promise<ChargeInMonth | null> {
+    const charge = await this.repo.findById(userId, id)
+    if (!charge) throw NOT_FOUND()
+    const installmentNumber = installmentNumberIn(charge.firstMonth, charge.installmentTotal, month)
+    return installmentNumber === null ? null : { charge, installmentNumber }
   }
 
   async create(userId: string, input: ChargeInput): Promise<Charge> {
@@ -69,7 +75,7 @@ export class ChargeService {
     if (result.count === 0) throw NOT_FOUND()
   }
 
-  private async getInMonth(userId: string, id: string, month: string): Promise<Charge> {
+  async getInMonth(userId: string, id: string, month: string): Promise<Charge> {
     const charge = await this.repo.findById(userId, id)
     if (!charge) throw NOT_FOUND()
     const installmentNumber = installmentNumberIn(charge.firstMonth, charge.installmentTotal, month) ?? 1
@@ -153,6 +159,7 @@ function toDto({ charge, installmentNumber }: ChargeInMonth): Charge {
       personName: split.person.name,
       isSelf: split.person.isSelf,
       amountCents: split.amountCents,
+      paid: isSplitPaid(split, installmentNumber),
     })),
   }
 }

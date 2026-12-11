@@ -55,10 +55,15 @@ dele valem o visual e os componentes. As telas atuais (decisão de
      grande, "pago de" total, barra e o que falta (ou "Fatura paga"); o botão "Novo
      pagamento" abre o formulário ali mesmo (valor com sugestões tocáveis
      vindas da API, data no calendário próprio, "Cancelar"; fecha ao lançar) e,
-     embaixo, os lançados (data e valor, apagar com confirmação).
+     embaixo, os lançados (data e valor, apagar com confirmação; o que veio do
+     Não é meu mostra "Ana · Fone 3/10", a inicial da pessoa no bloquinho de
+     data e não tem lixeira; o resumo diz quanto veio do Não é meu).
 2. **Não é meu** (`/charges`): seletor de mês, total do mês (ou filtrado, vindo
-   da API), busca e filtros de cartão e pessoa, lista das anotações com o
-   cartão, as pessoas e a parcela `n/N`; "Anotar" abre o bottom sheet (cartão,
+   da API) com "recebido" e "pendente" embaixo, busca e filtros de cartão,
+   pessoa e status (todos, pendentes, recebidos), lista das anotações com o
+   cartão e a parcela `n/N`; compra de uma pessoa tem o círculo de pago à
+   direita, compra dividida tem um chip por pessoa ("Ana R$ 60") que marca só
+   ela (lima com ✓ quando paga); linha toda paga fica cinza; "Anotar" abre o bottom sheet (cartão,
    descrição, valor, parcelas, qual parcela, pessoas, dividir); "Enviar
    contas" abre as mensagens por pessoa (WhatsApp ou copiar). Um link leva a
    "Meus gastos".
