@@ -165,9 +165,10 @@ saldo acumulado por pessoa entre meses nem envio automático de cobrança.
 - A busca ignora maiúsculas, acentos, `R$`, pontos e espaços, e procura na
   descrição, no nome do cartão, nos nomes das pessoas e nos valores (da
   parcela e de cada fatia, no formato `1.200,00`).
-- Filtro de **status**: pendentes ou recebidos. Uma anotação é recebida quando
-  todas as fatias não-self dela estão pagas naquela parcela; com status, só as
-  fatias que passam entram no total.
+- Filtro de **status**: pendentes ou recebidos, por fatia. Com status, só as
+  fatias não-self naquele estado contam no total, e a anotação aparece se
+  tiver pelo menos uma delas (uma compra dividida com a Ana paga e a Bia não
+  aparece nos dois filtros, cada um com a sua fatia).
 - Quem filtra é a API, que devolve as anotações que passam e o **total
   filtrado**: a soma das fatias de Person não-self dessas anotações. Com
   filtro de pessoa, só as fatias dela entram (é quanto ela deve no recorte).
