@@ -56,8 +56,9 @@ a um `User`, isolado por RLS (ver [08-seguranca](./08-seguranca.md) § 1). Não
   regras, relatórios, IA.
 - Pix, débito, conta corrente, benefício (VR/VA), quinzenas.
 - Fechamento, vencimento e limite do cartão.
-- Controle de dívida da família (valor a receber, saldo por pessoa, marcar
-  pago, abatimento) e qualquer envio **automático** de cobrança.
+- Saldo de dívida acumulado por pessoa entre meses e qualquer envio
+  **automático** de cobrança (marcar uma fatia como paga existe: spec 03 §
+  Recebido).
 - Múltiplos usuários compartilhando os mesmos dados (household).
 - App nativo, multi-moeda, investimentos, monetização.
 

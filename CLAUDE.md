@@ -68,9 +68,10 @@ na verdade, "atualizar o spec" (avisar o usuário).
   fechamento, vencimento ou ciclo. (spec 03 § Fatura do mês)
 - **Gasto de terceiros no meu cartão é subtraído; a cobrança é só uma mensagem
   manual.** O User anota o que não é dele (`Charge`, com parcelas e `Split`
-  que fecha no valor da parcela; pelo menos uma Person não-self). Não existe
-  valor a receber, saldo por pessoa, "marcar pago" nem abatimento para
-  terceiros; o texto da conta vai pelo WhatsApp na mão, sem telefone guardado.
+  que fecha no valor da parcela; pelo menos uma Person não-self). O pago é por
+  pessoa e por parcela e vira um pagamento da fatura (desmarcar ou editar a
+  compra apaga); não existe saldo acumulado por pessoa; o texto da conta (só o
+  pendente) vai pelo WhatsApp na mão, sem telefone guardado.
   Vale a invariante `Fatura = Meu + Não é meu`. (spec 03)
 - **Orçamento**: teto = renda; gasto = meu + gastos fixos; sobra = teto −
   gasto; falta pagar = por cartão, o menor entre o Meu e o que falta da fatura

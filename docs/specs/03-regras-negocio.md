@@ -113,10 +113,10 @@ fechamento e vencimento de cartão.
 
 ## Não é meu (Charge)
 
-Decisão de produto: **o sistema não controla dívida da família.** Não existe
-"valor a receber", abatimento, saldo por pessoa nem "marcar como pago" para
-terceiros. O gasto deles é **subtraído** da fatura; a cobrança é só a mensagem
-manual (§ Mensagem de conta).
+O gasto de terceiros é **subtraído** da fatura; a cobrança é a mensagem
+manual (§ Mensagem de conta). Quando a pessoa paga a parte dela, o User marca
+como pago e o valor vira um **pagamento da fatura** (§ Recebido). Não existe
+saldo acumulado por pessoa entre meses nem envio automático de cobrança.
 
 - Uma anotação (`Charge`) tem: **cartão** (obrigatório, do próprio User e
   ativo), **descrição**, **valor da parcela**
@@ -141,6 +141,23 @@ manual (§ Mensagem de conta).
 - Na edição, o cartão arquivado que já era o da anotação continua aceito
   (corrigir uma anotação antiga não exige restaurar o cartão).
 
+### Recebido (pago por pessoa e por parcela)
+
+- O pago é **por fatia (pessoa) e por parcela**: a Ana pagar a parcela 3/10
+  não marca a Bia nem as outras parcelas. Só fatia de Person não-self pode ser
+  marcada.
+- Marcar lança um **pagamento na fatura** do cartão da compra, no mês da
+  parcela, com a data de hoje e o valor da fatia (`InvoicePayment` ligado à
+  fatia e à parcela). O "falta" da fatura diminui; o total das compras e o Meu
+  não mudam. Se o pagamento passar do que falta da fatura, a API recusa e nada
+  é marcado.
+- Desmarcar apaga esse pagamento. Em "Pagamentos" ele não pode ser apagado
+  (não tem lixeira): o lugar de desfazer é o "Não é meu".
+- **Editar** a compra desmarca todas as fatias dela e apaga os pagamentos que
+  ela gerou. Apagar a compra também.
+- O User não deve lançar à mão em "Pagamentos" o mesmo valor que já marcou
+  aqui (entraria duas vezes).
+
 ### Busca e filtros na lista do mês
 
 - A lista do "Não é meu" de um mês pode ser filtrada por **cartão**, por
@@ -148,10 +165,15 @@ manual (§ Mensagem de conta).
 - A busca ignora maiúsculas, acentos, `R$`, pontos e espaços, e procura na
   descrição, no nome do cartão, nos nomes das pessoas e nos valores (da
   parcela e de cada fatia, no formato `1.200,00`).
+- Filtro de **status**: pendentes ou recebidos. Uma anotação é recebida quando
+  todas as fatias não-self dela estão pagas naquela parcela; com status, só as
+  fatias que passam entram no total.
 - Quem filtra é a API, que devolve as anotações que passam e o **total
   filtrado**: a soma das fatias de Person não-self dessas anotações. Com
   filtro de pessoa, só as fatias dela entram (é quanto ela deve no recorte).
   Sem filtro, o total filtrado é igual ao Não é meu do mês.
+- A API devolve também **recebido** e **pendente** do recorte (soma das fatias
+  não-self pagas e não pagas); recebido + pendente = total filtrado.
 
 ## A conta do mês
 
@@ -179,8 +201,9 @@ O User gera o texto da conta de cada Person não-self e o envia pelo WhatsApp.
 O sistema **nunca envia sozinho**, não guarda telefone e não registra se foi
 enviado, pago ou recebido.
 
-- **Quem**: cada Person não-self com valor > 0 no mês escolhido (Person
-  arquivada só entra se tiver compra no mês).
+- **Quem**: cada Person não-self com valor **pendente** > 0 no mês escolhido
+  (Person arquivada só entra se tiver compra pendente no mês).
+- Só entram as fatias ainda não pagas; o total é o pendente.
 - **Conteúdo**: título `Sua conta de [mês]`, uma linha por anotação com a
   descrição, o valor da fatia e a parcela `n/N` quando parcelada (a última
   vira `n/N - última`), e o total.
