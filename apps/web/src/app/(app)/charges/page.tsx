@@ -9,6 +9,7 @@ import { StatementsSheet } from './statements-sheet'
 import { useChargesPage } from './use-charges-page'
 import { MoneyText } from '@/components/finance/MoneyText'
 import { Button } from '@/components/ui/Button'
+import { InlineAlert } from '@/components/ui/InlineAlert'
 import { MonthStepper } from '@/components/ui/MonthStepper'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { formatMonthName } from '@/lib/utils/format-month'
@@ -35,6 +36,9 @@ export default function ChargesPage() {
           </p>
           <p className="mt-2 text-sm text-text">
             {page.isFiltering ? 'No filtro' : `Total de ${formatMonthName(page.month)}`}
+          </p>
+          <p className="mt-1 text-sm text-text">
+            <MoneyText cents={page.receivedCents} /> recebido, <MoneyText cents={page.pendingCents} /> pendente
           </p>
         </section>
       )}
@@ -74,9 +78,12 @@ export default function ChargesPage() {
           onQueryChange={page.setQuery}
           onCardChange={page.setCardFilter}
           onPersonChange={page.setPersonFilter}
+          onStatusChange={page.setStatusFilter}
           onClear={page.clearFilter}
         />
       )}
+
+      {page.listError && <InlineAlert>{page.listError}</InlineAlert>}
 
       {page.hasCharges && page.charges.length === 0 && (
         <p className="text-sm text-muted">Nenhuma anotação com esses filtros.</p>
@@ -85,7 +92,12 @@ export default function ChargesPage() {
       {page.charges.length > 0 && (
         <section>
           {page.charges.map((charge) => (
-            <ChargeRow key={charge.id} charge={charge} onOpen={() => page.openCharge(charge)} />
+            <ChargeRow
+              key={charge.id}
+              charge={charge}
+              onOpen={() => page.openCharge(charge)}
+              onTogglePaid={(personId) => page.togglePaid(charge, personId)}
+            />
           ))}
         </section>
       )}

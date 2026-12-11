@@ -47,6 +47,11 @@ function FilterSelect({
   )
 }
 
+const STATUS_OPTIONS: Option[] = [
+  { id: 'pending', name: 'Pendentes' },
+  { id: 'received', name: 'Recebidos' },
+]
+
 export function ChargeFilters({
   filter,
   cards,
@@ -55,6 +60,7 @@ export function ChargeFilters({
   onQueryChange,
   onCardChange,
   onPersonChange,
+  onStatusChange,
   onClear,
 }: {
   filter: ChargeFilter
@@ -64,6 +70,7 @@ export function ChargeFilters({
   onQueryChange: (query: string) => void
   onCardChange: (accountId: string | null) => void
   onPersonChange: (personId: string | null) => void
+  onStatusChange: (status: ChargeFilter['status']) => void
   onClear: () => void
 }) {
   return (
@@ -87,38 +94,43 @@ export function ChargeFilters({
         )}
       </label>
 
-      {(cards.length > 1 || people.length > 1) && (
-        <div className="flex items-center gap-2">
-          {cards.length > 1 && (
-            <FilterSelect
-              label="Filtrar por cartão"
-              allLabel="Cartões"
-              value={filter.accountId}
-              options={cards}
-              onChange={onCardChange}
-            />
-          )}
-          {people.length > 1 && (
-            <FilterSelect
-              label="Filtrar por pessoa"
-              allLabel="Pessoas"
-              value={filter.personId}
-              options={people}
-              onChange={onPersonChange}
-            />
-          )}
-          {isFiltering && (
-            <button
-              type="button"
-              aria-label="Limpar filtros"
-              onClick={onClear}
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface text-ink"
-            >
-              <X size={16} strokeWidth={2} />
-            </button>
-          )}
-        </div>
-      )}
+      <div className="flex items-center gap-2">
+        <FilterSelect
+          label="Filtrar por status"
+          allLabel="Status"
+          value={filter.status}
+          options={STATUS_OPTIONS}
+          onChange={(status) => onStatusChange(status === 'pending' || status === 'received' ? status : null)}
+        />
+        {cards.length > 1 && (
+          <FilterSelect
+            label="Filtrar por cartão"
+            allLabel="Cartões"
+            value={filter.accountId}
+            options={cards}
+            onChange={onCardChange}
+          />
+        )}
+        {people.length > 1 && (
+          <FilterSelect
+            label="Filtrar por pessoa"
+            allLabel="Pessoas"
+            value={filter.personId}
+            options={people}
+            onChange={onPersonChange}
+          />
+        )}
+        {isFiltering && (
+          <button
+            type="button"
+            aria-label="Limpar filtros"
+            onClick={onClear}
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface text-ink"
+          >
+            <X size={16} strokeWidth={2} />
+          </button>
+        )}
+      </div>
     </section>
   )
 }
