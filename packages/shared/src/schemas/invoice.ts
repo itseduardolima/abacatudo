@@ -19,11 +19,33 @@ export const invoiceSchema = z
   .strict()
 export type Invoice = z.infer<typeof invoiceSchema>
 
-export const invoicePaymentSchema = z.object({ id: idSchema, date: dateKeySchema, amountCents: centsSchema }).strict()
+export const invoicePaymentChargeSchema = z
+  .object({
+    personName: z.string(),
+    description: z.string(),
+    installmentNumber: z.number().int().positive(),
+    installmentTotal: z.number().int().positive(),
+  })
+  .strict()
+export type InvoicePaymentCharge = z.infer<typeof invoicePaymentChargeSchema>
+
+export const invoicePaymentSchema = z
+  .object({
+    id: idSchema,
+    date: dateKeySchema,
+    amountCents: centsSchema,
+    charge: invoicePaymentChargeSchema.nullable(),
+  })
+  .strict()
 export type InvoicePayment = z.infer<typeof invoicePaymentSchema>
 
 export const invoicePaymentsResponseSchema = z
-  .object({ invoice: invoiceSchema, suggestedCents: z.array(centsSchema), payments: z.array(invoicePaymentSchema) })
+  .object({
+    invoice: invoiceSchema,
+    suggestedCents: z.array(centsSchema),
+    fromChargesCents: centsSchema,
+    payments: z.array(invoicePaymentSchema),
+  })
   .strict()
 export type InvoicePaymentsResponse = z.infer<typeof invoicePaymentsResponseSchema>
 
