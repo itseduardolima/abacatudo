@@ -25,9 +25,9 @@ describe('firstMonthFor / earliestFirstMonthFor', () => {
 })
 
 describe('filterCharges', () => {
-  const ana = { personId: 'p-ana', personName: 'Ana', isSelf: false }
-  const bia = { personId: 'p-bia', personName: 'Bia', isSelf: false }
-  const me = { personId: 'p-self', personName: 'Eu', isSelf: true }
+  const ana = { personId: 'p-ana', personName: 'Ana', isSelf: false, paid: false }
+  const bia = { personId: 'p-bia', personName: 'Bia', isSelf: false, paid: false }
+  const me = { personId: 'p-self', personName: 'Eu', isSelf: true, paid: false }
   const charges = [
     {
       id: 'fone',
@@ -74,5 +74,19 @@ describe('filterCharges', () => {
     expect(run({ q: '1.200' })).toEqual([['fone'], 120000])
     expect(run({ q: 'R$ 1200,00' })).toEqual([['fone'], 120000])
     expect(run({ q: '30,00' })).toEqual([['jantar'], 6000])
+  })
+
+  it('status: pendentes e recebidos por fatia, com recebido + pendente = total', () => {
+    const paid = charges.map((charge) =>
+      charge.id === 'jantar'
+        ? { ...charge, splits: charge.splits.map((split) => ({ ...split, paid: split.personId === 'p-ana' })) }
+        : charge,
+    )
+    const all = filterCharges(paid, {})
+    expect([all.receivedCents, all.pendingCents, all.totalCents]).toEqual([3000, 123000, 126000])
+    const received = filterCharges(paid, { status: 'received' })
+    expect([received.charges.map((charge) => charge.id), received.totalCents]).toEqual([['jantar'], 3000])
+    const pending = filterCharges(paid, { status: 'pending' })
+    expect([pending.charges.map((charge) => charge.id), pending.totalCents]).toEqual([['fone', 'jantar'], 123000])
   })
 })

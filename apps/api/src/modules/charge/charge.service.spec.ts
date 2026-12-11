@@ -49,7 +49,9 @@ function charge(overrides: Partial<ChargeWithSplits> = {}): ChargeWithSplits {
     firstMonth: '2026-10',
     createdAt: new Date('2026-10-01T00:00:00.000Z'),
     updatedAt: new Date('2026-10-01T00:00:00.000Z'),
-    splits: [{ personId: ANA, amountCents: 10000, person: { name: 'Ana', isSelf: false } }],
+    splits: [
+      { personId: ANA, amountCents: 10000, person: { name: 'Ana', isSelf: false }, id: 'split-ana', payments: [] },
+    ],
     ...overrides,
   }
 }
@@ -176,7 +178,9 @@ describe('ChargeService.list', () => {
 
     expect(repo.findStartedBetween).toHaveBeenCalledWith('user-1', '2023-01', '2026-12')
     expect(result.charges.map((item) => [item.id, item.installmentNumber])).toEqual([['ch-1', 3]])
-    expect(result.charges[0]!.splits).toEqual([{ personId: ANA, personName: 'Ana', isSelf: false, amountCents: 10000 }])
+    expect(result.charges[0]!.splits).toEqual([
+      { personId: ANA, personName: 'Ana', isSelf: false, amountCents: 10000, paid: false },
+    ])
   })
 })
 

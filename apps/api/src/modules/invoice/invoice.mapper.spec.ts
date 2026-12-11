@@ -23,9 +23,9 @@ function invoice(totalCents: number, paidCents = 0): Invoice {
   }
 }
 
-const ana = { personId: 'p-ana', personName: 'Ana', isSelf: false }
-const bia = { personId: 'p-bia', personName: 'Bia', isSelf: false }
-const me = { personId: 'p-self', personName: 'Eu', isSelf: true }
+const ana = { personId: 'p-ana', personName: 'Ana', isSelf: false, paid: false }
+const bia = { personId: 'p-bia', personName: 'Bia', isSelf: false, paid: false }
+const me = { personId: 'p-self', personName: 'Eu', isSelf: true, paid: false }
 
 const charges: MonthCharge[] = [
   {
@@ -120,6 +120,17 @@ describe('buildStatements', () => {
     )
     expect(biaStatement!.text).toContain('Tênis: R$ 120,00 (10/10 - última)')
     expect(biaStatement!.totalCents).toBe(15333)
+  })
+
+  it('só o pendente entra: fatia paga sai da mensagem e do total', () => {
+    const paidMercado = charges.map((charge) =>
+      charge.description === 'Mercado'
+        ? { ...charge, splits: charge.splits.map((split) => ({ ...split, paid: true })) }
+        : charge,
+    )
+    const anaStatement = buildStatements(paidMercado, '2026-12').find((item) => item.personName === 'Ana')
+    expect(anaStatement!.text).not.toContain('Mercado')
+    expect(anaStatement!.totalCents).toBe(3333)
   })
 
   it('ninguém além do Eu: nenhuma mensagem', () => {

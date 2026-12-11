@@ -5,7 +5,7 @@ export interface MonthCharge {
   description: string
   installmentNumber: number
   installmentTotal: number
-  splits: { personId: string; personName: string; isSelf: boolean; amountCents: number }[]
+  splits: { personId: string; personName: string; isSelf: boolean; amountCents: number; paid: boolean }[]
 }
 
 export interface MonthTotals {
@@ -80,12 +80,12 @@ function formatLine(charge: MonthCharge, amountCents: number): string {
   return `${base} (${charge.installmentNumber}/${charge.installmentTotal}${last})`
 }
 
-// Mensagem de conta (03-regras-negocio § Mensagem de conta): uma por Person não-self com valor no mês.
+// Mensagem de conta (03-regras-negocio § Mensagem de conta): uma por Person não-self com valor pendente no mês.
 export function buildStatements(charges: MonthCharge[], month: string): PersonStatement[] {
   const byPerson = new Map<string, { personName: string; totalCents: number; lines: string[] }>()
   for (const charge of charges) {
     for (const split of charge.splits) {
-      if (split.isSelf) continue
+      if (split.isSelf || split.paid) continue
       const entry = byPerson.get(split.personId) ?? { personName: split.personName, totalCents: 0, lines: [] }
       entry.totalCents += split.amountCents
       entry.lines.push(formatLine(charge, split.amountCents))

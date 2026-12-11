@@ -2,7 +2,7 @@ import type { Account } from '@prisma/client'
 import { NotFoundError } from '../../common/errors/domain.error'
 import type { AccountRepository } from '../account/account.repository'
 import type { ChargeService } from '../charge/charge.service'
-import type { InvoiceRepository, InvoiceWithPayments } from './invoice.repository'
+import type { InvoiceRepository, InvoiceWithPaymentDetails } from './invoice.repository'
 import { InvoiceService } from './invoice.service'
 
 function account(id: string, overrides: Partial<Account> = {}): Account {
@@ -18,7 +18,7 @@ function account(id: string, overrides: Partial<Account> = {}): Account {
   }
 }
 
-function invoiceRow(accountId: string, totalCents: number, payments: number[] = []): InvoiceWithPayments {
+function invoiceRow(accountId: string, totalCents: number, payments: number[] = []): InvoiceWithPaymentDetails {
   return {
     id: `inv-${accountId}`,
     userId: 'user-1',
@@ -33,6 +33,9 @@ function invoiceRow(accountId: string, totalCents: number, payments: number[] = 
       userId: 'user-1',
       date: new Date(`2026-12-${String(10 - index).padStart(2, '0')}T00:00:00Z`),
       amountCents,
+      splitId: null,
+      installmentNumber: null,
+      split: null,
       createdAt: new Date('2026-12-10T12:00:00.000Z'),
     })),
   }
@@ -46,12 +49,17 @@ function setup() {
     addPayment: jest.fn(),
     findPayment: jest.fn().mockResolvedValue(null),
     deletePayment: jest.fn(),
+    deleteChargePayment: jest.fn(),
   } as unknown as jest.Mocked<InvoiceRepository>
   const accounts = {
     findMany: jest.fn().mockResolvedValue([account('acc-nu'), account('acc-bb')]),
     findById: jest.fn().mockResolvedValue(account('acc-nu')),
   } as unknown as jest.Mocked<AccountRepository>
-  const charges = { findInMonth: jest.fn().mockResolvedValue([]) } as unknown as jest.Mocked<ChargeService>
+  const charges = {
+    findInMonth: jest.fn().mockResolvedValue([]),
+    findInstallment: jest.fn(),
+    getInMonth: jest.fn().mockResolvedValue({ id: 'ch-1' }),
+  } as unknown as jest.Mocked<ChargeService>
   return { repo, accounts, charges, service: new InvoiceService(repo, accounts, charges) }
 }
 
@@ -73,7 +81,15 @@ describe('InvoiceService.getMonth', () => {
           firstMonth: '2026-12',
           createdAt: new Date(),
           updatedAt: new Date(),
-          splits: [{ personId: 'p-ana', amountCents: 30000, person: { name: 'Ana', isSelf: false } }],
+          splits: [
+            {
+              personId: 'p-ana',
+              amountCents: 30000,
+              person: { name: 'Ana', isSelf: false },
+              id: 'split-ana',
+              payments: [],
+            },
+          ],
         },
       },
     ])
@@ -129,7 +145,15 @@ describe('InvoiceService.getMonth com cartão arquivado', () => {
           firstMonth: '2026-11',
           createdAt: new Date(),
           updatedAt: new Date(),
-          splits: [{ personId: 'p-ana', amountCents: 12000, person: { name: 'Ana', isSelf: false } }],
+          splits: [
+            {
+              personId: 'p-ana',
+              amountCents: 12000,
+              person: { name: 'Ana', isSelf: false },
+              id: 'split-ana',
+              payments: [],
+            },
+          ],
         },
       },
     ])
@@ -223,8 +247,8 @@ describe('InvoiceService pagamentos', () => {
     const result = await service.listPayments('user-1', 'acc-nu', '2026-12')
 
     expect(result.payments).toEqual([
-      { id: 'pay-1', date: '2026-12-10', amountCents: 70000 },
-      { id: 'pay-2', date: '2026-12-09', amountCents: 50000 },
+      { id: 'pay-1', date: '2026-12-10', amountCents: 70000, charge: null },
+      { id: 'pay-2', date: '2026-12-09', amountCents: 50000, charge: null },
     ])
     expect(result.invoice).toMatchObject({ paidCents: 120000, remainingCents: 80000, paid: false })
   })
@@ -267,6 +291,8 @@ describe('InvoiceService pagamentos', () => {
       userId: 'user-1',
       date: new Date('2026-12-10T00:00:00Z'),
       amountCents: 70000,
+      splitId: null,
+      installmentNumber: null,
       createdAt: new Date(),
       invoice: invoiceRow('acc-nu', 200000),
     })
@@ -293,5 +319,135 @@ describe('InvoiceService pagamentos', () => {
       service.addPayment('user-2', 'acc-nu', '2026-12', { amountCents: 1, date: '2026-12-10' }),
     ).rejects.toBeInstanceOf(NotFoundError)
     expect(repo.addPayment).not.toHaveBeenCalled()
+  })
+})
+
+describe('InvoiceService.setChargePaid', () => {
+  function jantar(payments: { installmentNumber: number }[] = []) {
+    return {
+      installmentNumber: 3,
+      charge: {
+        id: 'ch-1',
+        userId: 'user-1',
+        accountId: 'acc-nu',
+        account: { name: 'Nubank', bankLogo: null },
+        description: 'Jantar',
+        amountCents: 9000,
+        installmentTotal: 10,
+        firstMonth: '2026-10',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        splits: [
+          { id: 'split-me', personId: 'p-me', amountCents: 3000, person: { name: 'Eu', isSelf: true }, payments: [] },
+          { id: 'split-ana', personId: 'p-ana', amountCents: 6000, person: { name: 'Ana', isSelf: false }, payments },
+        ],
+      },
+    }
+  }
+
+  it('marcar lança um pagamento da fatia na fatura do cartão, no mês da parcela', async () => {
+    const { repo, charges, service } = setup()
+    charges.findInstallment.mockResolvedValue(jantar())
+    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000, [190000]))
+
+    await service.setChargePaid('user-1', 'ch-1', '2026-12', { personId: 'p-ana', paid: true })
+
+    expect(charges.findInstallment).toHaveBeenCalledWith('user-1', 'ch-1', '2026-12')
+    expect(repo.findOne).toHaveBeenCalledWith('user-1', 'acc-nu', '2026-12')
+    expect(repo.addPayment).toHaveBeenCalledWith('user-1', 'inv-acc-nu', expect.any(String), 6000, {
+      splitId: 'split-ana',
+      installmentNumber: 3,
+    })
+  })
+
+  it('recusa se passar do que falta da fatura e não marca', async () => {
+    const { repo, charges, service } = setup()
+    charges.findInstallment.mockResolvedValue(jantar())
+    repo.findOne.mockResolvedValue(invoiceRow('acc-nu', 200000, [195000]))
+
+    await expect(
+      service.setChargePaid('user-1', 'ch-1', '2026-12', { personId: 'p-ana', paid: true }),
+    ).rejects.toMatchObject({ code: 'PAYMENT_ABOVE_REMAINING' })
+    expect(repo.addPayment).not.toHaveBeenCalled()
+  })
+
+  it('marcar de novo não duplica; desmarcar apaga o pagamento daquela parcela', async () => {
+    const { repo, charges, service } = setup()
+    charges.findInstallment.mockResolvedValue(jantar([{ installmentNumber: 3 }]))
+
+    await service.setChargePaid('user-1', 'ch-1', '2026-12', { personId: 'p-ana', paid: true })
+    expect(repo.addPayment).not.toHaveBeenCalled()
+
+    await service.setChargePaid('user-1', 'ch-1', '2026-12', { personId: 'p-ana', paid: false })
+    expect(repo.deleteChargePayment).toHaveBeenCalledWith('user-1', 'split-ana', 3)
+  })
+
+  it('a minha fatia, pessoa fora da compra ou mês sem parcela não podem ser marcados', async () => {
+    const { repo, charges, service } = setup()
+    charges.findInstallment.mockResolvedValue(jantar())
+    await expect(
+      service.setChargePaid('user-1', 'ch-1', '2026-12', { personId: 'p-me', paid: true }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+    await expect(
+      service.setChargePaid('user-1', 'ch-1', '2026-12', { personId: 'p-bia', paid: true }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+
+    charges.findInstallment.mockResolvedValue(null)
+    await expect(
+      service.setChargePaid('user-1', 'ch-1', '2027-12', { personId: 'p-ana', paid: true }),
+    ).rejects.toMatchObject({ code: 'CHARGE_NOT_IN_MONTH' })
+    expect(repo.addPayment).not.toHaveBeenCalled()
+  })
+
+  it('isolamento: compra de outro usuário é 404 e nada é gravado', async () => {
+    const { repo, charges, service } = setup()
+    charges.findInstallment.mockRejectedValue(new NotFoundError('CHARGE_NOT_FOUND', 'Anotação não encontrada.'))
+
+    await expect(
+      service.setChargePaid('user-2', 'ch-1', '2026-12', { personId: 'p-ana', paid: true }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+    expect(charges.findInstallment).toHaveBeenCalledWith('user-2', 'ch-1', '2026-12')
+    expect(repo.addPayment).not.toHaveBeenCalled()
+  })
+
+  it('pagamento que veio do Não é meu não é apagado em Pagamentos', async () => {
+    const { repo, service } = setup()
+    repo.findPayment.mockResolvedValue({
+      id: 'pay-1',
+      invoiceId: 'inv-acc-nu',
+      userId: 'user-1',
+      date: new Date('2026-12-10T00:00:00Z'),
+      amountCents: 6000,
+      splitId: 'split-ana',
+      installmentNumber: 3,
+      createdAt: new Date(),
+      invoice: invoiceRow('acc-nu', 200000),
+    })
+
+    await expect(service.deletePayment('user-1', 'pay-1')).rejects.toMatchObject({ code: 'PAYMENT_FROM_CHARGE' })
+    expect(repo.deletePayment).not.toHaveBeenCalled()
+  })
+
+  it('a lista de pagamentos diz de quem veio e quanto veio do Não é meu', async () => {
+    const { repo, service } = setup()
+    const row = invoiceRow('acc-nu', 200000, [70000, 6000])
+    row.payments[1] = {
+      ...row.payments[1]!,
+      splitId: 'split-ana',
+      installmentNumber: 3,
+      split: { person: { name: 'Ana' }, charge: { description: 'Jantar', installmentTotal: 10 } },
+    }
+    repo.findOne.mockResolvedValue(row)
+
+    const result = await service.listPayments('user-1', 'acc-nu', '2026-12')
+
+    expect(result.fromChargesCents).toBe(6000)
+    expect(result.payments[0]!.charge).toBeNull()
+    expect(result.payments[1]!.charge).toEqual({
+      personName: 'Ana',
+      description: 'Jantar',
+      installmentNumber: 3,
+      installmentTotal: 10,
+    })
   })
 })
