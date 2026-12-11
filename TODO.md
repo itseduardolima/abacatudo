@@ -21,10 +21,10 @@ Marcar a parte de uma pessoa como paga (por pessoa e por parcela) lança um
 pagamento na fatura do cartão. Regras no spec 03 § Recebido.
 
 - [x] Specs 00, 03, 04, 06 e `CLAUDE.md`
-- [ ] Banco e shared: `InvoicePayment` ligado à fatia e à parcela
-- [ ] API: marcar/desmarcar, recebido e pendente, filtro de status, editar
+- [x] Banco e shared: `InvoicePayment` ligado à fatia e à parcela
+- [x] API: marcar/desmarcar, recebido e pendente, filtro de status, editar
       desmarca, mensagem só com o pendente; testes com dois usuários
-- [ ] Web: círculo e chips de pago, resumo e filtro de status, registro em
+- [x] Web: círculo e chips de pago, resumo e filtro de status, registro em
       Pagamentos sem lixeira
 - [ ] Deploy pelo merge
 

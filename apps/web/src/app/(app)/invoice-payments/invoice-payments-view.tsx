@@ -64,6 +64,11 @@ export function InvoicePaymentsView({ accountId, month }: { accountId: string; m
             <p className="mt-1 text-sm text-text">
               pago de <MoneyText cents={invoice.totalCents} />
             </p>
+            {page.fromChargesCents > 0 && (
+              <p className="mt-1 text-sm text-muted">
+                <MoneyText cents={page.fromChargesCents} className="!font-medium !text-muted" /> vieram do Não é meu
+              </p>
+            )}
             {invoice.totalCents > 0 && (
               <>
                 <div className="mt-4 h-1.5 overflow-hidden rounded-pill bg-surface">
