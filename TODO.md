@@ -15,6 +15,18 @@ Regra de marcação: só marque `[x]` quando bater a Definition of Done de
 `docs/scrum/SPRINTS.md` (typecheck + testes + teste de isolamento com 2 Users,
 sem conta de dinheiro no frontend) — não quando o código só "existe".
 
+## Falta pagar descontando os adiantamentos
+
+O "Falta pagar" do cartão era o menor entre o Meu e o que falta da fatura, e
+ignorava os adiantamentos do User quando a fatura ainda tinha muito dos
+outros. Agora é o que falta da fatura menos o Não é meu pendente (spec 03 §
+Orçamento mensal).
+
+- [x] Specs 00, 03 e `CLAUDE.md`
+- [x] API: novo cálculo com testes
+- [x] Web: texto do card, se precisar
+- [ ] Deploy pelo merge
+
 ## Recebido no Não é meu
 
 Marcar a parte de uma pessoa como paga (por pessoa e por parcela) lança um

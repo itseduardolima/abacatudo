@@ -25,11 +25,16 @@ export function paymentSuggestions(invoice: Invoice): number[] {
   ]
 }
 
-// Fatura = Meu + Não é meu (03-regras-negocio § A conta do mês).
+// Fatura = Meu + Não é meu (03-regras-negocio § A conta do mês); falta pagar: § Orçamento mensal.
 export function computeMonth(invoices: Invoice[], charges: MonthCharge[]): MonthTotals {
   const totalCents = invoices.reduce((sum, invoice) => sum + invoice.totalCents, 0)
+  const pendingByAccount = new Map<string, number>()
+  for (const charge of charges) {
+    const pending = charge.splits.reduce((sum, split) => sum + (split.isSelf || split.paid ? 0 : split.amountCents), 0)
+    pendingByAccount.set(charge.accountId, (pendingByAccount.get(charge.accountId) ?? 0) + pending)
+  }
   const unpaidCents = invoices.reduce(
-    (sum, invoice) => sum + Math.min(Math.max(invoice.mineCents, 0), invoice.remainingCents),
+    (sum, invoice) => sum + Math.max(invoice.remainingCents - (pendingByAccount.get(invoice.accountId) ?? 0), 0),
     0,
   )
   const byPerson = new Map<string, PersonTotal>()

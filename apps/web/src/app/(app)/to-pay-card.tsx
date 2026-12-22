@@ -8,7 +8,9 @@ export function ToPayCard({ cents, month }: { cents: number; month: string }) {
       <p className="display-number mt-3 text-[2.75rem] text-on-inverse-accent">
         <MoneyText cents={cents} className="!text-on-inverse-accent" />
       </p>
-      <p className="mt-1 text-xs text-on-inverse-muted">Sua parte das faturas e os gastos fixos ainda não pagos</p>
+      <p className="mt-1 text-xs text-on-inverse-muted">
+        O que ainda falta da sua parte nas faturas e os gastos fixos não pagos
+      </p>
     </div>
   )
 }

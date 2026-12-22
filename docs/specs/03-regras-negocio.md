@@ -233,14 +233,17 @@ sobra = teto − gasto
 - **Gasto fixo pago**: o User marca cada gasto fixo como pago **no mês**
   (`FixedExpensePayment`: um por gasto fixo e mês). Vale só aquele mês; no
   seguinte volta a pendente. Marcar não muda gasto, teto nem sobra.
-- **Falta pagar** = soma, por cartão, do **menor** entre o Meu do cartão
-  (nunca abaixo de zero) e o que ainda falta da fatura (total − já pago, nunca
-  abaixo de zero) + gastos fixos ativos não pagos no mês. Assim um adiantamento
-  nunca faz o "Falta pagar" mostrar menos do que o banco ainda cobra, até o
-  limite da minha parte. O que é de outras pessoas não entra: a cobrança delas
-  é só a mensagem.
-  - Exemplo: fatura R$ 2.000, Meu R$ 1.500, já pago R$ 1.000 → falta da
-    fatura R$ 1.000 → Falta pagar do cartão R$ 1.000.
+- **Falta pagar** = soma, por cartão, do que ainda falta da fatura (o valor
+  do banco: total − já pago) **menos o Não é meu ainda pendente** do cartão
+  no mês (fatias não-self sem recebido naquela parcela), nunca abaixo de zero,
+  \+ gastos fixos ativos não pagos no mês. É o que ainda sai do bolso do User:
+  os adiantamentos dele e os recebidos já baixaram o valor do banco, e o
+  pendente dos outros é cobrado pela mensagem.
+  - Exemplo: total das compras R$ 3.000; Não é meu R$ 1.300 (R$ 400 já
+    recebidos e lançados na fatura, R$ 900 pendentes); o User adiantou R$ 800.
+    Valor do banco = R$ 3.000 − R$ 400 − R$ 800 = R$ 1.800 → Falta pagar do
+    cartão = R$ 1.800 − R$ 900 = R$ 900 (= Meu R$ 1.700 − R$ 800 já pagos).
+  - Sem adiantamento nem recebido, dá o Meu do cartão.
 - Sem envelopes, alertas, meta de poupança, benefício ou quinzenas.
 
 ## Meus gastos (PersonalNote)

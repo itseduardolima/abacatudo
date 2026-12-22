@@ -74,8 +74,9 @@ na verdade, "atualizar o spec" (avisar o usuário).
   pendente) vai pelo WhatsApp na mão, sem telefone guardado.
   Vale a invariante `Fatura = Meu + Não é meu`. (spec 03)
 - **Orçamento**: teto = renda; gasto = meu + gastos fixos; sobra = teto −
-  gasto; falta pagar = por cartão, o menor entre o Meu e o que falta da fatura
-  (total − já pago), + fixos não pagos no mês. Sem
+  gasto; falta pagar = por cartão, o que falta da fatura (valor do banco)
+  menos o Não é meu ainda pendente (nunca abaixo de zero), + fixos não pagos
+  no mês. Sem
   benefício e sem quinzenas. (spec 03 § Orçamento mensal)
 - **Segredo/token só criptografado em repouso ou fora do banco; nunca em
   log, nunca no browser.** `DATA_ENCRYPTION_KEY` (AES-256-GCM) para o que

@@ -84,26 +84,50 @@ describe('computeMonth', () => {
     expect(computeMonth([invoice(1000, 1000), invoice(700)], []).unpaidCents).toBe(700)
   })
 
-  it('falta pagar conta só o Meu das faturas não pagas, nunca negativo', () => {
-    const unpaid = (overrides: Partial<ReturnType<typeof invoice>>) => ({ ...invoice(10000), ...overrides })
+  it('falta pagar: o que falta da fatura menos o Não é meu pendente do cartão, nunca negativo', () => {
+    const on = (accountId: string, cents: number, paid = false): MonthCharge => ({
+      accountId,
+      description: 'Compra',
+      installmentNumber: 1,
+      installmentTotal: 1,
+      splits: [{ ...ana, paid, amountCents: cents }],
+    })
+    const card = (accountId: string, totalCents: number, paidCents = 0) => ({
+      ...invoice(totalCents, paidCents),
+      accountId,
+    })
     expect(
       computeMonth(
-        [
-          unpaid({ notMineCents: 3000, mineCents: 7000 }),
-          unpaid({ totalCents: 0, notMineCents: 2000, mineCents: -2000 }),
-          unpaid({ notMineCents: 1000, mineCents: 9000, paidCents: 10000, remainingCents: 0 }),
-        ],
-        [],
+        [card('nu', 10000), card('bb', 0), card('pp', 10000, 10000), card('mp', 5000)],
+        [on('nu', 3000), on('bb', 2000), on('pp', 1000), on('mp', 9000)],
       ).unpaidCents,
     ).toBe(7000)
   })
 
-  it('adiantamento: falta pagar é o menor entre o Meu e o que falta da fatura', () => {
-    const card = (paidCents: number) => ({ ...invoice(200000, paidCents), notMineCents: 50000, mineCents: 150000 })
-    expect(computeMonth([card(0)], []).unpaidCents).toBe(150000)
-    expect(computeMonth([card(100000)], []).unpaidCents).toBe(100000)
-    expect(computeMonth([card(190000)], []).unpaidCents).toBe(10000)
-    expect(computeMonth([card(200000)], []).unpaidCents).toBe(0)
+  it('adiantamento e recebido baixam o falta pagar; só o pendente dos outros sai', () => {
+    const nubank = { ...invoice(300000, 120000), accountId: 'nu' }
+    const nubankCharges: MonthCharge[] = [
+      {
+        accountId: 'nu',
+        description: 'Recebido',
+        installmentNumber: 1,
+        installmentTotal: 1,
+        splits: [{ ...ana, paid: true, amountCents: 40000 }],
+      },
+      {
+        accountId: 'nu',
+        description: 'Pendente',
+        installmentNumber: 1,
+        installmentTotal: 1,
+        splits: [{ ...bia, amountCents: 90000 }],
+      },
+    ]
+    expect(computeMonth([nubank], nubankCharges).unpaidCents).toBe(90000)
+    const nothingPaid = nubankCharges.map((charge) => ({
+      ...charge,
+      splits: charge.splits.map((split) => ({ ...split, paid: false })),
+    }))
+    expect(computeMonth([{ ...invoice(300000), accountId: 'nu' }], nothingPaid).unpaidCents).toBe(300000 - 130000)
   })
 
   it('sem total digitado o Meu fica negativo, sem esconder', () => {

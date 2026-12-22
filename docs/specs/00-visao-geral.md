@@ -45,8 +45,8 @@ a um `User`, isolado por RLS (ver [08-seguranca](./08-seguranca.md) § 1). Não
 - Mensagem de conta por pessoa, enviada na mão pelo WhatsApp.
 - Orçamento mensal: teto = renda, gasto = meu + gastos fixos, com ritmo
   e sobra; gastos fixos marcados como pagos no mês.
-- "Falta pagar": a minha parte das faturas e os gastos fixos do mês ainda não
-  pagos (sem o que é de outras pessoas).
+- "Falta pagar": o que ainda sai do meu bolso no mês: o que falta das faturas
+  menos o que os outros ainda vão me pagar, mais os gastos fixos não pagos.
 
 ## Fora de escopo
 
